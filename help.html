@@ -404,7 +404,9 @@ each 5 minute period is its average power, and the energy so far that day is wor
 </P>
 <P>
 The inverter keeps about 24 hours of 10 second data, counting only the time when it's producing, so this fills a night
-or a day when <B>Aurora Monitor</B> wasn't running, but not longer. pvoutput.org only accepts readings from the last
+or a day when <B>Aurora Monitor</B> wasn't running. The retrieved data is also saved in the day's power file
+(<B>yyyy/dN_yyyymmdd.txt</B>), so a day which has gone from the inverter's memory is filled from that, if it has all of the
+day from before the inverter started producing. pvoutput.org only accepts readings from the last
 14 days. With two inverters, a period is only filled when the data has been retrieved from both of them, because
 pvoutput.org gets their total. Retrieving all of the 10 second data can take 20 minutes or more, while the inverters are
 still being monitored.
