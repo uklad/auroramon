@@ -97,7 +97,8 @@ PVOutput.org:
     from the 10 second energy data retrieved from the inverter, and sent to
     PVOutput.org.  The gaps in the yyyy_out/e5min_yyyymmdd.txt files are filled
     too.  Use Settings->Inverter->Auto retrieve 5 minute energy data to retrieve
-    the data at the first reading of each day.
+    the data at the first reading of each day.  Days which have gone from the
+    inverter's memory are filled from the saved yyyy/dN_yyyymmdd.txt files.
 
 ---------
 Version 1.07   16.05.2013
