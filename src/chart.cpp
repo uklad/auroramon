@@ -19,6 +19,7 @@
  ***************************************************************************/
 
 
+#include <cmath>
 #include <wx/dcbuffer.h>
 #include "auroramon.h"
 
@@ -71,6 +72,7 @@ GraphPanel::GraphPanel(wxWindow *parent, const wxPoint& pos, const wxSize &size)
     hist_xscale_ix = 4;
     hist_range_ix = 6;
     energy_n_days = 0;
+    day_power_max = 0;
     enable_draw = 0;
     SetColours(0);
 
@@ -741,6 +743,103 @@ static void AllocGraphPoints(int width)
 }
 
 
+// The top of a graph's vertical scale.  The power graphs are scaled so that the
+// highest power shown is level with the top of the day's sun elevation line, using
+// the page's sun elevation graph, or its default scale if the page hasn't got one.
+// Their Max is used while there's no power, or the sun is too low to match.  The
+// Up and Down keys change the scale of the power graphs from there.
+int GraphPanel::PowerTop(int graph_num)
+{//====================================
+    int ix;
+    int top = chart_page->graph[graph_num].top;
+    int base = chart_page->graph[graph_num].base;
+    int type = chart_page->graph[graph_num].type;
+    double sun_base = 0;
+    double sun_top = sun.max_elev_year + 2;
+    double fraction;
+
+    if((type == 0) || (type > N_POWERGRAPHS))
+        return(top);
+
+    for(ix=0; ix < N_PAGE_GRAPHS; ix++)
+    {
+        if(chart_page->graph[ix].type == g_SunElevation)
+        {
+            sun_base = chart_page->graph[ix].base;
+            if(chart_page->graph[ix].top != 0)
+                sun_top = chart_page->graph[ix].top;
+            break;
+        }
+    }
+
+    // how far up the chart the sun elevation line reaches today
+    fraction = 0;
+    if(sun_top > sun_base)
+        fraction = (sun.max_elev_day - sun_base) / (sun_top - sun_base);
+    if(fraction > 1)
+        fraction = 1;
+
+    if((day_power_max > base) && (fraction >= 0.05))
+        top = base + (int)((day_power_max - base) / fraction + 0.5);
+
+    return((int)(top * range_adjust[chart_page->range_ix+6]));
+}
+
+
+// The highest power, in W, which the page's power graphs show for points 0 to nx
+static int PowerMax(CHART_PAGE *page, int nx)
+{//==========================================
+    int graph_num;
+    int inv;
+    int j;
+    int ix;
+    int y;
+    int max = 0;
+
+    for(graph_num=0; graph_num < N_PAGE_GRAPHS; graph_num++)
+    {
+        inv = page->graph[graph_num].inverter;
+        if((inv >= N_INV) || (points_pw0[inv] == NULL) || (ns[inv] == NULL))
+            continue;
+
+        for(ix=0; ix<=nx; ix++)
+        {
+            switch(page->graph[graph_num].type)
+            {
+            case g_PowerTotal:
+                y = 0;
+                for(j=0; j<N_INV; j++)
+                {
+                    if((inverter_address[j] != 0) && (ns[j] != NULL) && (ns[j][ix] & 2))
+                        y += points_pw0[j][ix];
+                }
+                y /= X_PO;
+                break;
+            case g_PowerOut:
+                y = (ns[inv][ix] & 2) ? points_pw0[inv][ix] / X_PO : 0;
+                break;
+            case g_Power1:
+                y = (ns[inv][ix] & 1) ? points_pw1[inv][ix] / X_PI : 0;
+                break;
+            case g_Power2:
+                y = (ns[inv][ix] & 1) ? points_pw2[inv][ix] / X_PI : 0;
+                break;
+            case g_PowerMin12:
+                y = (points_pw1[inv][ix] < points_pw2[inv][ix]) ? points_pw1[inv][ix] : points_pw2[inv][ix];
+                y = (ns[inv][ix] & 1) ? y / X_PI : 0;
+                break;
+            default:
+                y = 0;
+                break;
+            }
+            if(y > max)
+                max = y;
+        }
+    }
+    return(max);
+}
+
+
 void GraphPanel::PlotGraphs(wxDC &dc, int height, int pass)
 {//========================================================
     int ix, j, x;
@@ -776,12 +875,7 @@ void GraphPanel::PlotGraphs(wxDC &dc, int height, int pass)
 
         inv = chart_page->graph[graph_num].inverter;
         base = chart_page->graph[graph_num].base;
-        top = chart_page->graph[graph_num].top;
-        if(chart_page->graph[graph_num].type <= N_POWERGRAPHS)
-        {
-            //  a power graph, allow change of scale
-            top = (int)(top * range_adjust[chart_page->range_ix+6]);
-        }
+        top = PowerTop(graph_num);
         if(top == 0)
         {
             // automatic scale
@@ -1299,6 +1393,21 @@ void GraphPanel::OnDraw(wxDC &dc)
         }
     }
 
+    {
+        // A new reading only redraws a strip of the chart, so when the power scale
+        // changes, redraw all of it.  Ignore small changes, so that the scale doesn't
+        // keep moving while the power rises and falls around its peak.
+        int max = PowerMax(chart_page, nx);
+        if((max == 0) || (day_power_max == 0) || (max > day_power_max * 1.02) || (max < day_power_max * 0.98))
+        {
+            if(max != day_power_max)
+            {
+                day_power_max = max;
+                Refresh();
+            }
+        }
+    }
+
     // This is just for solid graphs, ensure the edges of gaps are vertical
     for(ix=1; ix<nx; ix++)
     {
@@ -1363,12 +1472,7 @@ void GraphPanel::OnDraw(wxDC &dc)
         {
             dc.SetTextForeground(colour_text1);
             base = chart_page->graph[graph_num].base;
-            top = chart_page->graph[graph_num].top;
-            if(graphtype <= N_POWERGRAPHS)
-            {
-                //  a power graph, allow change of scale
-                top = (int)(top * range_adjust[chart_page->range_ix+6]);
-            }
+            top = PowerTop(graph_num);
             if(top == 0)
             {
                 // automatic scale

@@ -413,6 +413,7 @@ class GraphPanel: public wxScrolledWindow
         int OnKey2(wxKeyEvent& event);
         void ResetGraph(void);
         void PlotGraphs(wxDC &dc, int height, int pass);
+        int PowerTop(int graph_num);
         void ShowPage(int page);
         void NewDay(void);
         void SetMode(int mode);
@@ -440,6 +441,7 @@ class GraphPanel: public wxScrolledWindow
         int hist_range_ix;
         CHART_PAGE *chart_page;
         int nx,nx2;
+        int day_power_max;    // W, the highest power which the page's power graphs show
         int histogram_page;
         int energy_n_days;
         int x_scroll, y_scroll;
