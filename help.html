@@ -91,29 +91,21 @@ It also stores the data so that graphs from previous days can be displayed.
 
 <P>
 Unzip the files to a folder and run <B>auroramon.exe</B>.  Keep the files together, it needs the
-.dll files and help.html in its folder.
+.dll files in its folder.
 </P>
 
 <A NAME="toc4"></A>
 <H2>2.2. Linux</H2>
 
 <P>
-You will need to have the <B>wxWidgets</B> libraries installed on your computer.
+The program is built from its source code, which needs <B>wxWidgets</B> 3.1.5 or later.
+For Debian, Ubuntu and similar distributions, install the package <B>libwxgtk3.2-dev</B>.
 </P>
 <P>
-For Debian, Ubuntu and similar distributions, you need package <B>libwxgtk3.2-dev</B> to
-compile the <B>Aurora Monitor</B> program from the source code (it requires wxWidgets 3.1.5 or later).
+Run <B>make</B> in the <B>src</B> directory to produce the <B>auroramon</B> program.
 </P>
 <P>
-Alternatively, wxWidgets is available from <A HREF="http://www.wxwidgets.org">www.wxwidgets.org</A>.
-</P>
-<P>
-Run <B>make</B> in the <B>src</B> directory to produce the <B>auroramon</B> executable file.
-</P>
-<P>
-After you have run <B>auroramon</B> and created its data directory, you can copy the
-<B>help.html</B> file into the <B>system</B> sub-directory so that it can be accessed from
-within the <B>Aurora Monitor</B> program.
+This help is built into the program, and <B>Help -&gt; Help information</B> or <B>F1</B> shows it.
 </P>
 <P>
  <BR>
@@ -228,7 +220,7 @@ within the <B>Aurora Monitor</B> program.
 <H3>Settings -&gt; PVOutput.org</H3>
 
 <P>
-Aurora monitor can send regular data updates to the <A HREF="http://pvoutput.org">http://pvoutput.org</A> website. 
+Aurora monitor can send regular data updates to the <A HREF="https://pvoutput.org">pvoutput.org</A> website. 
 The default URL is for sending data <A HREF="https://pvoutput.org/service/r2/">https://pvoutput.org/service/r2/</A> which needs a <B>System Id</B> and <B>API Key</B>
 to gain access.
 </P>
@@ -384,7 +376,7 @@ levels for each 10 second period.
 </P>
 <P>
 If the <B>5 minute data</B> option is set, then average power levels are given for 5 minute periods, in a form
-which is suitable for uploading to <A HREF="http://pvoutput.org">http://pvoutput.org</A>
+which is suitable for uploading to <A HREF="https://pvoutput.org">pvoutput.org</A>
 </P>
 <P>
 The menu option <B>Settings -&gt; Inverter -&gt; Auto_retrieve_5_minute_energy_data</B> tells <B>Aurora Monitor</B> to
@@ -426,6 +418,10 @@ These keys can be used in the graph window:
 
 <TABLE BORDER="1" CELLPADDING="4">
 <TR valign="top">
+<TD><B>F1</B></TD>
+<TD>Show this help.</TD>
+</TR>
+<TR valign="top">
 <TD><B>F2</B></TD>
 <TD>Display the continuously updated graphs of today's data from the inverters.</TD>
 </TR>
@@ -454,12 +450,16 @@ These keys can be used in the graph window:
 <TD>Show the charts for the next day.</TD>
 </TR>
 <TR valign="top">
+<TD><B>Ctrl+P</B> &nbsp; <B>Ctrl+N</B></TD>
+<TD>Show the charts for the previous or next day which has data.</TD>
+</TR>
+<TR valign="top">
 <TD><B>Page Up</B></TD>
-<TD>Display the next chart page.</TD>
+<TD>Display the previous chart page.</TD>
 </TR>
 <TR valign="top">
 <TD><B>Page Down</B></TD>
-<TD>Display the previous chart page.</TD>
+<TD>Display the next chart page.</TD>
 </TR>
 <TR valign="top">
 <TD><B>Home</B></TD>
@@ -570,18 +570,18 @@ The directory <B>yyyy_out</B> (where yyyy is the year) contains a file <B>e5min_
 for each day during which data is received.  With two inverters, it has their totals.
 These contain the total <B>Energy Generated</B> for the day, the instantaneous <B>Power Generated</B>, and the
 <B>Grid Voltage</B> at 5 minute intervals in a form which is suitable for pasting into the "Live Loader"
-form at <A HREF="http://www.pvoutput.org">www.pvoutput.org</A>.
+form at <A HREF="https://pvoutput.org">pvoutput.org</A>.
 </P>
 <P>
 Gaps from times when <B>Aurora Monitor</B> wasn't running are filled from the retrieved 10 second energy data.
 These lines have the average power over the 5 minutes, and no temperature or grid voltage.
 </P>
 <P>
-Alternatively, <B>Settings-&gt;PVOutput.org</B> can be used to send data to <A HREF="http://www.pvoutput.org">www.pvoutput.org</A> automatically
+Alternatively, <B>Settings-&gt;PVOutput.org</B> can be used to send data to <A HREF="https://pvoutput.org">pvoutput.org</A> automatically
 every 5, 10, or 15 minutes.
 </P>
 <P>
-Note that <B>Power Generated</B> data for <A HREF="http://www.pvoutput.org">www.pvoutput.org</A> can also be retrieved from the inverter using
+Note that <B>Power Generated</B> data for <A HREF="https://pvoutput.org">pvoutput.org</A> can also be retrieved from the inverter using
 <B>Inverter -&gt; Retrieve 10sec energy</B> from the menu-bar and ticking the <B>5 min data for PVOutput.org</B> option.
 </P>
 <P>
@@ -735,7 +735,7 @@ For some options, an inverter (<B>A</B> or <B>B</B>) must also be specified.
 </TR>
 <TR valign="top">
 <TD><B>Solar Intensity</B></TD>
-<TD>Shows the theoretical solar intensity in Watts per square metre, taking into account the elevation of the sun and the tilt and facing direction of the panels. Choose <B>A</B> or <B>B</B> to select which panel group.  The calculation uses equations A.3 and I.1 from <A HREF="http://en.wikipedia.org/wiki/Air_mass_%28solar_energy%29">http://en.wikipedia.org/wiki/Air_mass_%28solar_energy%29</A></TD>
+<TD>Shows the theoretical solar intensity in Watts per square metre, taking into account the elevation of the sun and the tilt and facing direction of the panels. Choose <B>A</B> or <B>B</B> to select which panel group.  The calculation uses equations A.3 and I.1 from <A HREF="https://en.wikipedia.org/wiki/Air_mass_(solar_energy)">Air mass (solar energy), Wikipedia</A></TD>
 </TR>
 <TR valign="top">
 <TD><B>Temperature</B></TD>
@@ -750,7 +750,7 @@ For some options, an inverter (<B>A</B> or <B>B</B>) must also be specified.
 Click on the coloured **Colour* button to the right of the graph type to change the colour in which the graph is drawn.
 </P>
 <P>
-The <B>Style</B> option determines whether the graph is drawn as a line, a thick line, or as a solid filled area.
+The <B>Style</B> option determines whether the graph is drawn as a line, a thick line (<B>thick</B>, or thicker <B>thick2</B>), a solid filled area, or a hatched area.
  <BR>&nbsp;
 </P>
 

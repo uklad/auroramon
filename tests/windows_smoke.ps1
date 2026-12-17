@@ -85,7 +85,7 @@ Write-Host "Main window $main, windows: $(([Win]::Windows($script:app.Id)).Count
 Save-Window $main 'main'
 
 $dialogs = 'idMenuSetup', 'idMenuLocation', 'idMenuSetInverter', 'idMenuEditCharts', 'idMenuEditHistogram',
-           'idMenuExtraReadings', 'idMenuPvoutput', 'idMenuExportPvo', 'idMenuSunInfo', 'idMenuInverterState',
+           'idMenuExtraReadings', 'idMenuPvoutput', 'idMenuMqtt', 'idMenuSunInfo', 'idMenuInverterState',
            'idMenuInverterSetTime', 'idMenuInverterDailyEnergy', 'idMenuInverter10SecEnergy', 'idMenuHelp', 'idMenuAbout'
 foreach ($name in $dialogs) {
     if (-not $ids.ContainsKey($name)) { throw "$name isn't in the header" }

@@ -44,7 +44,6 @@ unsigned short *points_pw0[2] = {NULL, NULL};
 unsigned short *points_pw1[2] = {NULL, NULL};
 unsigned short *points_pw2[2] = {NULL, NULL};
 short *points_tmpr[2] = {NULL, NULL};
-unsigned short points_pwi[N_10SEC+1];
 
 unsigned short *points_dsp[2][N_DSP];
 
@@ -356,14 +355,9 @@ void GraphPanel::SetMode(int mode)
 
 void GraphPanel::ResetGraph(void)
 {//==============================
-    int page;
-    CHART_PAGE *chart_page;
-
-    for(page=0; page < N_PAGES; page++)
-    {
-        chart_page = &chart_pages[page];
-        chart_page->range_ix = 0;
-    }
+    // the Up and Down keys' changes to the power scale
+    for(int ix=0; ix < N_PAGES; ix++)
+        chart_pages[ix].range_ix = 0;
 }
 
 void GraphPanel::ShowPage(int pagenum)
@@ -911,13 +905,6 @@ void GraphPanel::PlotGraphs(wxDC &dc, int height, int pass)
             }
             x = (int)((sun.sunnoon-start_ix)/scale) - x_scroll;
             y = height-((sun_elevation[sun.sunnoon]-base*100)*yscale)/100;
-#ifdef deleted
-            // background for the labels
-            dc.SetBrush(*wxBLACK_BRUSH);
-            dc.SetPen(*wxTRANSPARENT_PEN);
-            dc.DrawRectangle(x-12, y+22, 35, 11);
-            dc.DrawRectangle(x+1, y-14, 35, 11);
-#endif
             dc.SetFont(Font_SunElevation);
             dc.DrawLine(x, y+20, x, y-20);
             dc.SetTextForeground(colour);
@@ -1010,7 +997,6 @@ void GraphPanel::PlotGraphs(wxDC &dc, int height, int pass)
                 else
                     points[ix].y = height;
             }
-//            colour2.Set(0x2090ff);
             break;
 
         case g_Voltage1:
@@ -1144,7 +1130,7 @@ void GraphPanel::PlotGraphs(wxDC &dc, int height, int pass)
             else
             if(chart_page->graph[graph_num].style == gHATCH)
             {
-                wxBrush hatch_brush(colour, wxFDIAGONAL_HATCH);
+                wxBrush hatch_brush(colour, wxBRUSHSTYLE_FDIAGONAL_HATCH);
                 dc.SetBrush(hatch_brush);
                 dc.DrawPolygon(nx+3, points);
             }
@@ -1180,19 +1166,6 @@ void GraphPanel::PlotGraphs(wxDC &dc, int height, int pass)
                     }
                 }
             }
-
-#ifdef deleted
-            if((chart_page->graph[graph_num].scaletype == gLEFT) && ((graph_type == g_PowerOut) || (graph_type == g_PowerTotal)))
-            {
-                // draw stored data imported from the inverter ( aurora -q )
-                dc.SetPen(*wxRED_PEN);
-                for(ix=0; ix<nx; ix++)
-                {
-                    if((ns[inv][ix] & 1) && (ns[inv][ix+1] & 1))
-                        dc.DrawLine(points[ix].x, height - ((points_pwi[ix] - base*10)*yscale)/10, points[ix+1].x, height - ((points_pwi[ix+1] - base*10)*yscale)/10);
-                }
-            }
-#endif
         }
     }
 }  // end of PlotGraphs
@@ -1205,7 +1178,7 @@ void GraphPanel::OnDraw(wxDC &dc)
     int width, height;
     int ix, j, k, ex;
     int x, y;
-    int pw0, pw1, pw2, pwi, vt1, vt2, tmpr;
+    int pw0, pw1, pw2, vt1, vt2, tmpr;
     int n_samples;
     int n_samples_pw0;
     int extras[N_EXTRA_READINGS];
@@ -1304,7 +1277,7 @@ void GraphPanel::OnDraw(wxDC &dc)
         for(ix=0; ix<=nx; ix++)
         {
             points[ix].x = ix + x_scroll;
-            pw0 = pw1 = pw2 = pwi = 0;
+            pw0 = pw1 = pw2 = 0;
             vt1 = vt2 = tmpr = 0;
             for(ex=0; ex<N_EXTRA_READINGS; ex++)
             {
@@ -1333,7 +1306,6 @@ void GraphPanel::OnDraw(wxDC &dc)
                         vt1 += graph_data[inv][k].vt1;
                         vt2 += graph_data[inv][k].vt2;
                         tmpr += graph_data[inv][k].tmpr;
-                        pwi += graph_data[inv][k].pwi;
                         n_samples++;
                     }
 
@@ -1371,7 +1343,6 @@ void GraphPanel::OnDraw(wxDC &dc)
                 points_vt1[inv][ix] = vt1 / n_samples;
                 points_vt2[inv][ix] = vt2 / n_samples;
                 points_tmpr[inv][ix] = tmpr / n_samples;
-                points_pwi[ix] = pwi / n_samples;
                 ns[inv][ix] |= 1;
             }
 
@@ -1542,7 +1513,6 @@ void GraphPanel::OnDraw(wxDC &dc)
             if(energy > 0)
             {
                 dc.SetTextForeground(colour_text1);
-//                dc.DrawText(wxString::Format(_T("%5.2f kWh"), energy), graph_date_width+24, y+7);
                 dc.DrawText(wxString::Format(_T("%5.3f kWh"), energy), x_scroll+graph_title_x+graph_date_width+15, y+7);
             }
         }
@@ -1646,50 +1616,48 @@ void GraphPanel::NewDay(void)
 typedef struct {
     float power[3];
     float voltage[3];
-    float current[3];
     float temperature;
-    float temperature2;
-    float extra[8];
+    float extra[N_EXTRA_READINGS];
 } DATA_IN;
 
-int GraphPanel::ReadEnergyFile(int inv, wxString filename, int control, const char *date_str)
-{//==========================================================================================
+int GraphPanel::ReadEnergyFile(int inv, wxString filename, int control)
+{//====================================================================
+// Read a day's log file, dN_yyyymmdd.txt, into graph_data[inv].
 // control: bit 0: keep previous start_ix if it's less than the new value
+// Returns 0, or -1 if there's no log file, -2 if it has no readings, -3 if out of memory.
 
     FILE *f_in;
     int ix;
+    int j;
     int hours, mins, secs;
     int timeix;
     int prev_ix;
     int prev_ix_pw0;
     int first_ix;
     int any_data = 0;
-    int data_type = 0;  // 1=log, 2= binary log, 3=logfull, 4= aurora communicator, 5= aurora -q,
     int gap;
-    char *p_time;
     DATA_IN d;
     DATAREC *gd;
     DATAREC *gp;
-    BINARY_LOG bdata;
     char buf[256];
     char fname_buf[1024];
-    char date_str2[20];
-    char date_match[20];
+    char date_str[20];
     float data_pw0[N_10SEC];   // 10sec periods in 1day
     float data_pw1[N_10SEC];
     float data_vt1[N_10SEC];
     float data_pw2[N_10SEC];
     float data_vt2[N_10SEC];
     float data_tmpr[N_10SEC];
-    float data_pwi[N_10SEC];
     unsigned char n_samples[N_10SEC];
     unsigned char n_samples_pw0[N_10SEC];
     int column_types[16];
     int column_dsp[16];
 
+    if((inv < 0) || (inv >= N_INV))
+        return(-1);
+
     memset(column_types, 0, sizeof(column_types));
-    memset(date_str2, 0, sizeof(date_str2));
-    memset(date_match, 0, sizeof(date_match));
+    memset(column_dsp, 0, sizeof(column_dsp));
 
     // Logs from before column headers were added have Grid_V as the only extra column.
     // A column-header line replaces this.
@@ -1702,49 +1670,32 @@ int GraphPanel::ReadEnergyFile(int inv, wxString filename, int control, const ch
         }
     }
 
-    if(date_str == NULL)
+    if(graph_data[inv] != NULL)
     {
-        date_str2[0] = 0;
-    }
-    else
-    if(date_str[4] == '-')
-    {
-        memcpy(date_str2, date_str, 4);
-        date_str2[4] = date_str[5];
-        date_str2[5] = date_str[6];
-        date_str2[6] = date_str[8];
-        date_str2[7] = date_str[9];
-    }
-    else
-    {
-        strncpy0(date_str2, date_str, sizeof(date_str2));
+        free(graph_data[inv]);
+        graph_data[inv] = NULL;
     }
 
-    if((inv >= 0) && (inv < N_INV) && graph_data[inv] != NULL)
-    {
-        if(graph_data[inv] != NULL)
-        {
-            free(graph_data[inv]);
-            graph_data[inv] = NULL;
-        }
-    }
-
-
+    // 'filename' may already have the .txt extension
     strncpy0(fname_buf, filename.mb_str(wxConvLocal), sizeof(fname_buf)-4);
-    if((f_in = fopen(fname_buf, "rb")) == NULL)
+    if((f_in = fopen(fname_buf, "r")) == NULL)
     {
-        // also look for file with .txt or .dat extension ('filename' may already have an extension)
         strcat(fname_buf, ".txt");
-        if((f_in = fopen(fname_buf, "rb")) == NULL)
-        {
-            fname_buf[strlen(fname_buf)-4] = 0;
-            strcat(fname_buf,".dat");
-            if((f_in = fopen(fname_buf, "rb")) == NULL)
-            {
-                Refresh();
-                return(-1);
-            }
-        }
+        f_in = fopen(fname_buf, "r");
+    }
+    if(f_in == NULL)
+    {
+        Refresh();
+        return(-1);
+    }
+
+    // the first line is "AUR1 yyyymmdd #address"
+    if((fgets(buf, sizeof(buf), f_in) == NULL) || (memcmp(buf, "AUR1 ", 5) != 0) ||
+       (sscanf(&buf[5], "%19s", date_str) != 1))
+    {
+        fclose(f_in);
+        Refresh();
+        return(-1);
     }
 
     memset(data_pw0, 0, sizeof(data_pw0));
@@ -1753,267 +1704,109 @@ int GraphPanel::ReadEnergyFile(int inv, wxString filename, int control, const ch
     memset(data_pw2, 0, sizeof(data_pw2));
     memset(data_vt2, 0, sizeof(data_vt2));
     memset(data_tmpr, 0, sizeof(data_tmpr));
-    memset(data_pwi, 0, sizeof(data_pwi));
     memset(n_samples, 0, sizeof(n_samples));
     memset(n_samples_pw0, 0, sizeof(n_samples_pw0));
 
-    data_type = 0;
-
-    if(fgets(buf, sizeof(buf), f_in) == NULL)
-    {
-        buf[0] = 0;
-    }
-    if(memcmp(buf, "AUR1 ", 5) == 0)
-    {
-        data_type = 1;
-        p_time = buf;
-        sscanf(&buf[5], "%19s", date_str2);
-        memset(data_pwi, 0, sizeof(data_pwi));
-    }
-    else
-    if(memcmp(buf, "AUR2 ", 5) == 0)
-    {
-        data_type = 2;
-        p_time = buf;
-        sscanf(&buf[5], "%19s", date_str2);
-        memset(data_pwi, 0, sizeof(data_pwi));
-    }
-    else
-    if(memcmp(&buf[3], "Time\tPower (W)", 14) == 0)
-    {
-        // Aurora Communicator exported data
-        data_type = 4;
-        p_time = &buf[11];
-        date_match[0] = date_str2[6];
-        date_match[1] = date_str2[7];
-        date_match[2] = '/';
-        date_match[3] = date_str2[4];
-        date_match[4] = date_str2[5];
-        date_match[5] = '/';
-        date_match[6] = date_str2[0];
-        date_match[7] = date_str2[1];
-        date_match[8] = date_str2[2];
-        date_match[9] = date_str2[3];
-        date_match[10] = 0;
-    }
-    else
-    {
-        if(strlen(buf) > 40)
-        {
-            data_type = 3;  // logfull
-            memcpy(date_str2, &buf[0], 8);
-            date_str2[8] = 0;
-        }
-        else
-        {
-            data_type = 5;  // aurora -q
-            strcpy(date_match, date_str2);
-        }
-        rewind(f_in);
-        p_time = &buf[9];
-    }
-
-    graph_date_ymd = wxString(date_str2, wxConvLocal);
+    graph_date_ymd = wxString(date_str, wxConvLocal);
     graph_date = MakeDateString(graph_date_ymd);
 
     first_ix = start_ix;
-    if((data_type == 1) || (data_type == 2) || (data_type == 3))
+    if(newday == 1)
     {
-        if(newday == 1)
-        {
-            newday = 0;
-            first_ix = N_10SEC*2;  // larger than any max value for first_ix
-            top_ix = 0;
-        }
+        newday = 0;
+        first_ix = N_10SEC*2;  // larger than any max value for first_ix
+        top_ix = 0;
     }
-
-    if(data_type == 2)
-    {
-        // binary log data
-        if(inv >= 0)
-        {
-            if((graph_data[inv] = (DATAREC *)realloc(graph_data[inv], N_10SEC * sizeof(DATAREC))) == NULL)
-            {
-                fclose(f_in);
-                return(-3);
-            }
-        }
-        for(ix=0; ix<N_10SEC; ix++)
-        {
-            graph_data[inv][ix].pw0 = 0xffff;   // indicates no value
-        }
-
-        while(!feof(f_in))
-        {
-            if(fread(&bdata, sizeof(bdata), 1, f_in) == 1)
-            {
-                if((timeix = bdata.time) >= N_10SEC)
-                    continue;
-
-                gd = &graph_data[inv][timeix];
-                gd->pw0 = bdata.pw0;
-                gd->pw1 = bdata.pw1;
-                gd->vt1 = bdata.vt1;
-                gd->pw2 = bdata.pw2;
-                gd->vt2 = bdata.vt2;
-                gd->tmpr = bdata.tmpr;
-
-                if((bdata.pw1 > 0) || (bdata.pw2 > 0))
-                {
-                    if(timeix < first_ix)
-                        first_ix = timeix;
-                    if(timeix > top_ix)
-                        top_ix = timeix;
-                }
-            }
-        }
-        fclose(f_in);
-        if(((control & 1) == 0) || (first_ix < start_ix))
-        {
-            start_ix = first_ix;
-        }
-        Refresh();
-        return(0);
-    }
-
 
     while(fgets(buf, sizeof(buf), f_in) != NULL)
     {
         int n;
         int column;
-        float discard;
         char cn[16][20];
         int dsp_code;
         int type;
         EXTRA_READING_TYPE *ptype;
 
-        if((data_type == 1) || (data_type == 3))
+        if(buf[0] == '#')
+            continue;
+
+        if(memcmp(buf, "time\t", 5) == 0)
         {
-            memset(&d, 0, sizeof(d));
-
-            if(data_type == 1)
+            // column headers
+            n = sscanf(&buf[5], "%19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s",
+                       cn[0], cn[1], cn[2], cn[3], cn[4], cn[5],
+                       cn[6], cn[7], cn[8], cn[9], cn[10], cn[11], cn[12], cn[13]);
+            // this header replaces any previous description of the columns
+            for(column=6; column<16; column++)
             {
-                if(buf[0] == '#')
-                    continue;
-
-                if(memcmp(buf, "time\t", 5) == 0)
-                {
-                    // column headers
-                    n = sscanf(&buf[5], "%19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s %19s",
-                               cn[0], cn[1], cn[2], cn[3], cn[4], cn[5],
-                               cn[6], cn[7], cn[8], cn[9], cn[10], cn[11], cn[12], cn[13]);
-                    // this header replaces any previous description of the columns
-                    for(column=6; column<16; column++)
-                    {
-                        column_types[column] = 0;
-                    }
-                    for(column=6; column<n; column++)
-                    {
-                        for(ix=0; ix<N_EXTRA_READINGS; ix++)
-                        {
-                            if((type = extra_readings[ix].type) > 0)
-                            {
-                                int j;
-                                unsigned short *p;
-                                if(strcmp(cn[column], extra_reading_types[type].mnemonic) == 0)
-                                {
-                                    column_types[column] = extra_readings[ix].type;
-                                    column_dsp[column] = dsp_code = extra_readings[ix].dsp_code;
-                                    if(dsp_data[inv][dsp_code] == NULL)
-                                    {
-                                        dsp_data[inv][dsp_code] = p = (unsigned short *)malloc(sizeof(unsigned short) * N_10SEC);
-                                        for(j=0; j<N_10SEC; j++)
-                                            p[j] = 0xffff;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    continue;
-                }
-
-                n = sscanf(p_time, "%d:%d:%d %f %f %f %f %f %f %f %f %f %f %f %f %f %f",
-                            &hours, &mins, &secs, &d.power[0], &d.power[1], &d.voltage[1], &d.power[2], &d.voltage[2], &d.temperature,
-                            &d.extra[0], &d.extra[1], &d.extra[2], &d.extra[3], &d.extra[4], &d.extra[5], &d.extra[6], &d.extra[7]);
-
+                column_types[column] = 0;
             }
-            else
+            for(column=6; column<n; column++)
             {
-                n = sscanf(p_time, "%d:%d:%d %f %f %f %f %f %f %f %f %f %f %f %f %f", &hours, &mins, &secs,
-                            &d.voltage[1], &d.current[1], &d.power[1], &d.voltage[2], &d.current[2], &d.power[2],
-                            &d.voltage[0], &d.current[0], &d.power[0], &discard, &discard, &d.temperature, &d.temperature2);
-                if(d.temperature2 > d.temperature)
-                    d.temperature = d.temperature2;
-                if(n >= 6) n = 6;
-            }
-
-            if(n >= 4)
-            {
-                timeix = TimeToPeriod(hours, mins, secs);
-                if(timeix >= 0)
+                for(ix=0; ix<N_EXTRA_READINGS; ix++)
                 {
-                    data_pw0[timeix] += d.power[0];
-                    n_samples_pw0[timeix]++;
-
-                    if((d.power[0] > 0) || (d.power[1] > 0))
+                    if(((type = extra_readings[ix].type) > 0) && (strcmp(cn[column], extra_reading_types[type].mnemonic) == 0))
                     {
-                        if(timeix < first_ix)
-                            first_ix = timeix;
-                        if(timeix > top_ix)
-                            top_ix = timeix;
-                        any_data++;
-                    }
-
-                    if(n > 4)
-                    {
-                        n_samples[timeix]++;
-                        data_pw1[timeix] += d.power[1];
-                        data_vt1[timeix] += d.voltage[1];
-                        data_pw2[timeix] += d.power[2];
-                        data_vt2[timeix] += d.voltage[2];
-                        data_tmpr[timeix] += d.temperature;
-
-                        for(column=6; column<(n-3); column++)
+                        column_types[column] = type;
+                        column_dsp[column] = dsp_code = extra_readings[ix].dsp_code;
+                        if(dsp_data[inv][dsp_code] == NULL)
                         {
-                            if(column_types[column] > 0)
-                            {
-                                ptype = &extra_reading_types[column_types[column]];
-                                if(dsp_data[inv][column_dsp[column]] == NULL)
-                                {
-                                    // only a log without a column-header line gets here
-                                    int j;
-                                    unsigned short *p;
-                                    dsp_data[inv][column_dsp[column]] = p = (unsigned short *)malloc(sizeof(unsigned short) * N_10SEC);
-                                    for(j=0; j<N_10SEC; j++)
-                                        p[j] = 0xffff;
-                                }
-                                dsp_data[inv][column_dsp[column]][timeix] = ToUShort((d.extra[column-6] + ptype->addition) * ptype->multiply);
-                            }
+                            unsigned short *p;
+                            dsp_data[inv][dsp_code] = p = (unsigned short *)malloc(sizeof(unsigned short) * N_10SEC);
+                            for(j=0; j<N_10SEC; j++)
+                                p[j] = 0xffff;
                         }
                     }
                 }
             }
+            continue;
         }
-        else
-        if((memcmp(buf, date_match, 8) == 0) || (memcmp(buf, date_match, 10) == 0))
-        {
-            // this is for the required date
-            d.power[0] = 0;
-            if(sscanf(p_time, "%d:%d:%d %f", &hours, &mins, &secs, &d.power[0]) == 4)
-            {
-                timeix = TimeToPeriod(hours, mins, secs);
-                if(timeix >= 0)
-                {
-                    data_pwi[timeix] = d.power[0];
 
-                    if(d.power[0] > 0.01)
+        memset(&d, 0, sizeof(d));
+        n = sscanf(buf, "%d:%d:%d %f %f %f %f %f %f %f %f %f %f %f %f %f %f",
+                    &hours, &mins, &secs, &d.power[0], &d.power[1], &d.voltage[1], &d.power[2], &d.voltage[2], &d.temperature,
+                    &d.extra[0], &d.extra[1], &d.extra[2], &d.extra[3], &d.extra[4], &d.extra[5], &d.extra[6], &d.extra[7]);
+
+        if(n < 4)
+            continue;
+        if((timeix = TimeToPeriod(hours, mins, secs)) < 0)
+            continue;
+
+        data_pw0[timeix] += d.power[0];
+        n_samples_pw0[timeix]++;
+
+        if((d.power[0] > 0) || (d.power[1] > 0))
+        {
+            if(timeix < first_ix)
+                first_ix = timeix;
+            if(timeix > top_ix)
+                top_ix = timeix;
+            any_data++;
+        }
+
+        if(n > 4)
+        {
+            n_samples[timeix]++;
+            data_pw1[timeix] += d.power[1];
+            data_vt1[timeix] += d.voltage[1];
+            data_pw2[timeix] += d.power[2];
+            data_vt2[timeix] += d.voltage[2];
+            data_tmpr[timeix] += d.temperature;
+
+            for(column=6; column<(n-3); column++)
+            {
+                if(column_types[column] > 0)
+                {
+                    ptype = &extra_reading_types[column_types[column]];
+                    if(dsp_data[inv][column_dsp[column]] == NULL)
                     {
-                        if(timeix < first_ix)
-                            first_ix = timeix;
-                        if(timeix > top_ix)
-                            top_ix = timeix;
-                        any_data++;
+                        // only a log without a column-header line gets here
+                        unsigned short *p;
+                        dsp_data[inv][column_dsp[column]] = p = (unsigned short *)malloc(sizeof(unsigned short) * N_10SEC);
+                        for(j=0; j<N_10SEC; j++)
+                            p[j] = 0xffff;
                     }
+                    dsp_data[inv][column_dsp[column]][timeix] = ToUShort((d.extra[column-6] + ptype->addition) * ptype->multiply);
                 }
             }
         }
@@ -2026,134 +1819,97 @@ int GraphPanel::ReadEnergyFile(int inv, wxString filename, int control, const ch
         Refresh();
         return(-2);
     }
-    if(inv >= 0)
+    if((graph_data[inv] = (DATAREC *)malloc(N_10SEC * sizeof(DATAREC))) == NULL)
     {
-        if((graph_data[inv] = (DATAREC *)realloc(graph_data[inv], N_10SEC * sizeof(DATAREC))) == NULL)
-        {
-            Refresh();
-            return(-3);
-        }
-        for(ix=0; ix<N_10SEC; ix++)
-        {
-            // the imported formats only set part of each record
-            memset(&graph_data[inv][ix], 0, sizeof(DATAREC));
-            graph_data[inv][ix].pw0 = 0xffff;
-            graph_data[inv][ix].pw1 = 0xffff;
-        }
+        Refresh();
+        return(-3);
     }
 
-    if((data_type == 1) || (data_type == 3))
+    // fill short gaps in the extra readings
+    for(int dsp_code=1; dsp_code < N_DSP; dsp_code++)
     {
-        int j;
-        int dsp_code;
         unsigned short *p;
         double diff;
 
+        if((p = dsp_data[inv][dsp_code]) == NULL)
+            continue;
+
         prev_ix = -1;
-        prev_ix_pw0 = -1;
-
-        for(dsp_code=1; dsp_code < N_DSP; dsp_code++)
-        {
-            if(dsp_data[inv][dsp_code] == NULL)
-                continue;
-
-            p = dsp_data[inv][dsp_code];
-
-            for(ix=0; ix<N_10SEC; ix++)
-            {
-                if(p[ix] != 0xffff)
-                {
-                    gap = ix - prev_ix;
-                    if((prev_ix > 0) & (gap > 1) && (gap < MAX_GAP))
-                    {
-                        diff = (double)(p[ix] - p[prev_ix]) / gap;
-                        for(j=1; j < gap; j++)
-                        {
-                            p[prev_ix+j] = (unsigned short)(p[prev_ix] + diff * j);
-                        }
-                    }
-                    prev_ix = ix;
-                }
-            }
-        }
-
         for(ix=0; ix<N_10SEC; ix++)
         {
-            double diff_pw0, diff_pw1, diff_vt1, diff_pw2, diff_vt2, diff_tmpr;
-            gd = &graph_data[inv][ix];
-            memset(&gd[0], 0, sizeof(gd[0]));
-            gd[0].pw0 = 0xffff;
-            gd[0].pw1 = 0xffff;
-
-            if(n_samples_pw0[ix] > 0)
+            if(p[ix] != 0xffff)
             {
-                gd[0].pw0 = ToUShort(data_pw0[ix] * X_PO / n_samples_pw0[ix]);
-
-                gap = ix - prev_ix_pw0;
-                if((prev_ix_pw0 > 0) && (gap > 1) && (gap < MAX_GAP))
-                {
-
-                    gp = &graph_data[inv][prev_ix_pw0];
-
-                    diff_pw0 = (double)(gd[0].pw0 - gp[0].pw0) / gap;
-
-                    for(j=1; j < gap; j++)
-                    {
-                        gp[j].pw0 = gp[0].pw0 + diff_pw0*j;
-                    }
-                }
-                prev_ix_pw0 = ix;
-            }
-
-            if(n_samples[ix] > 0)
-            {
-                gd[0].pw1 = ToUShort(data_pw1[ix] * X_PI / n_samples[ix]);
-                gd[0].vt1 = ToUShort(data_vt1[ix] * X_VI / n_samples[ix]);
-                gd[0].pw2 = ToUShort(data_pw2[ix] * X_PI / n_samples[ix]);
-                gd[0].vt2 = ToUShort(data_vt2[ix] * X_VI / n_samples[ix]);
-                gd[0].tmpr = ToShort(data_tmpr[ix] * 100 / n_samples[ix]);
-                gd[0].pwi = 0;
-
                 gap = ix - prev_ix;
-                if((prev_ix > 0) && (gap > 1) && (gap < MAX_GAP))
+                if((prev_ix >= 0) && (gap > 1) && (gap < MAX_GAP))
                 {
-                    gp = &graph_data[inv][prev_ix];
-
-                    diff_pw1 = (double)(gd[0].pw1 - gp[0].pw1) / gap;
-                    diff_vt1 = (double)(gd[0].vt1 - gp[0].vt1) / gap;
-                    diff_pw2 = (double)(gd[0].pw2 - gp[0].pw2) / gap;
-                    diff_vt2 = (double)(gd[0].vt2 - gp[0].vt2) / gap;
-                    diff_tmpr = (double)(gd[0].tmpr - gp[0].tmpr) / gap;
-
+                    diff = (double)(p[ix] - p[prev_ix]) / gap;
                     for(j=1; j < gap; j++)
                     {
-                        gp[j].pw1 = gp[0].pw1 + diff_pw1*j;
-                        gp[j].vt1 = gp[0].vt1 + diff_vt1*j;
-                        gp[j].pw2 = gp[0].pw2 + diff_pw2*j;
-                        gp[j].vt2 = gp[0].vt2 + diff_vt2*j;
-                        gp[j].tmpr = gp[0].tmpr + diff_tmpr*j;
+                        p[prev_ix+j] = (unsigned short)(p[prev_ix] + diff * j);
                     }
                 }
                 prev_ix = ix;
             }
         }
     }
-    else
-    if(data_type == 4)
+
+    // average the readings in each 10 second period, and fill short gaps
+    prev_ix = -1;
+    prev_ix_pw0 = -1;
+    for(ix=0; ix<N_10SEC; ix++)
     {
-        // Aurora Communicator exported data
-        for(ix=0; ix<(N_10SEC-48); ix++)
+        double diff_pw0, diff_pw1, diff_vt1, diff_pw2, diff_vt2, diff_tmpr;
+        gd = &graph_data[inv][ix];
+        memset(gd, 0, sizeof(*gd));
+        gd->pw0 = 0xffff;
+        gd->pw1 = 0xffff;
+
+        if(n_samples_pw0[ix] > 0)
         {
-            graph_data[inv][ix].pwi = ToUShort(data_pwi[ix] * 10);
+            gd->pw0 = ToUShort(data_pw0[ix] * X_PO / n_samples_pw0[ix]);
+
+            gap = ix - prev_ix_pw0;
+            if((prev_ix_pw0 >= 0) && (gap > 1) && (gap < MAX_GAP))
+            {
+                gp = &graph_data[inv][prev_ix_pw0];
+                diff_pw0 = (double)(gd->pw0 - gp[0].pw0) / gap;
+                for(j=1; j < gap; j++)
+                {
+                    gp[j].pw0 = gp[0].pw0 + diff_pw0*j;
+                }
+            }
+            prev_ix_pw0 = ix;
         }
-    }
-    else
-    if(data_type == 5)
-    {
-        //  aurora -q data
-        for(ix=0; ix<(N_10SEC-48); ix++)
+
+        if(n_samples[ix] > 0)
         {
-            graph_data[inv][ix].pwi = ToUShort(data_pwi[ix+8] * 10);
+            gd->pw1 = ToUShort(data_pw1[ix] * X_PI / n_samples[ix]);
+            gd->vt1 = ToUShort(data_vt1[ix] * X_VI / n_samples[ix]);
+            gd->pw2 = ToUShort(data_pw2[ix] * X_PI / n_samples[ix]);
+            gd->vt2 = ToUShort(data_vt2[ix] * X_VI / n_samples[ix]);
+            gd->tmpr = ToShort(data_tmpr[ix] * 100 / n_samples[ix]);
+
+            gap = ix - prev_ix;
+            if((prev_ix >= 0) && (gap > 1) && (gap < MAX_GAP))
+            {
+                gp = &graph_data[inv][prev_ix];
+
+                diff_pw1 = (double)(gd->pw1 - gp[0].pw1) / gap;
+                diff_vt1 = (double)(gd->vt1 - gp[0].vt1) / gap;
+                diff_pw2 = (double)(gd->pw2 - gp[0].pw2) / gap;
+                diff_vt2 = (double)(gd->vt2 - gp[0].vt2) / gap;
+                diff_tmpr = (double)(gd->tmpr - gp[0].tmpr) / gap;
+
+                for(j=1; j < gap; j++)
+                {
+                    gp[j].pw1 = gp[0].pw1 + diff_pw1*j;
+                    gp[j].vt1 = gp[0].vt1 + diff_vt1*j;
+                    gp[j].pw2 = gp[0].pw2 + diff_pw2*j;
+                    gp[j].vt2 = gp[0].vt2 + diff_vt2*j;
+                    gp[j].tmpr = gp[0].tmpr + diff_tmpr*j;
+                }
+            }
+            prev_ix = ix;
         }
     }
 
@@ -2162,46 +1918,6 @@ int GraphPanel::ReadEnergyFile(int inv, wxString filename, int control, const ch
         start_ix = first_ix;
     }
     Refresh();
-    return(0);
-}
-
-
-
-int SavePvoutput(int inv)
-{//======================
-// Save the day's data for export to www.pvoutput.org
-    double energy;
-    double total;
-    int ix;
-    FILE *f;
-    wxString fname;
-
-    if(graph_data[inv] == NULL)
-        return(-1);   // this inverter has no data
-
-    fname = data_year_dir2 + _T("/pvoutput_") + graph_date_ymd;
-    f = fopen(fname.mb_str(wxConvLocal), "w");
-    if(f == NULL)
-    {
-        return(-1);
-    }
-
-    total = 0;
-    for(ix=graph_panel->start_ix; ix <= graph_panel->top_ix; ix++)
-    {
-        if(graph_data[inv][ix].pw0 != 0xffff)
-        {
-            energy = ((double)graph_data[inv][ix].pw0 / (X_PO * 360));
-            total += energy;
-        }
-        if((total > 0) && ((ix % 30) == 0))
-        {
-            // 5 minute period
-            fprintf(f, "%2d:%.2d\t%d\n", ix/360, (ix/6) % 60, (int)total);
-        }
-    }
-
-    fclose(f);
     return(0);
 }
 

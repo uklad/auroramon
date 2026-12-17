@@ -19,15 +19,9 @@
  ***************************************************************************/
 
 #include <wx/aboutdlg.h>
-#include <wx/generic/aboutdlgg.h>
-#include <wx/filename.h>
-#include <wx/sizer.h>
 #include <wx/html/htmlwin.h>
-#include <wx/datetime.h>
 #include <wx/iconbndl.h>
 #include <wx/mstream.h>
-#include <wx/stdpaths.h>
-#include <wx/filesys.h>
 
 #include "auroramon.h"
 #include "auroramon_icon.h"
@@ -35,9 +29,8 @@
 
 
 
-DECLARE_EVENT_TYPE(wxEVT_MY_EVENT, -1)
-DEFINE_EVENT_TYPE(wxEVT_MY_EVENT)
-wxCommandEvent my_event(wxEVT_MY_EVENT);
+// sent by the inverter thread when it has finished a poll
+wxDEFINE_EVENT(wxEVT_INVERTER, wxCommandEvent);
 
 BEGIN_EVENT_TABLE(Mainframe, wxFrame)
     EVT_CLOSE(Mainframe::OnClose)
@@ -47,9 +40,9 @@ BEGIN_EVENT_TABLE(Mainframe, wxFrame)
     EVT_TIMER(idPulseTimer, Mainframe::OnPulseTimer)
     EVT_TIMER(idLogStatusTimer, Mainframe::OnLogStatusTimer)
     EVT_TIMER(idRetryCommandTimer, Mainframe::OnRetryCommandTimer)
-    EVT_COMMAND(idInverterData, wxEVT_MY_EVENT, Mainframe::OnInverterEvent)
-    EVT_COMMAND(idInverterFail, wxEVT_MY_EVENT, Mainframe::OnInverterEvent)
-    EVT_COMMAND(idInverterModelError, wxEVT_MY_EVENT, Mainframe::OnInverterEvent)
+    EVT_COMMAND(idInverterData, wxEVT_INVERTER, Mainframe::OnInverterEvent)
+    EVT_COMMAND(idInverterFail, wxEVT_INVERTER, Mainframe::OnInverterEvent)
+    EVT_COMMAND(idInverterModelError, wxEVT_INVERTER, Mainframe::OnInverterEvent)
 END_EVENT_TABLE()
 
 
@@ -67,7 +60,6 @@ void SendCommand(int inv, int type);
 void InitComms();
 
 
-extern int SavePvoutput(int inv);
 extern void SunInfo();
 extern void InitCharts();
 extern void InitCharts2();
@@ -105,7 +97,6 @@ INVERTER inverters[N_INV];
 int inverter_address[N_INV] = {2, 0};
 
 int option_date_format;
-//char current_timestring[N_INV][10];
 
 
 int GetGmtOffset(time_t timeval)
@@ -532,7 +523,7 @@ void OpenLogFiles(int create, int control)
 
     time(&current_time);
     btime = localtime(&current_time);
-    sprintf(date_ymd, "%.4d%.2d%.2d", btime->tm_year+1900, btime->tm_mon+1, btime->tm_mday);
+    strftime(date_ymd, sizeof(date_ymd), "%Y%m%d", btime);
     date_ymd_string = wxString(date_ymd, wxConvLocal);
     graph_date_ymd = date_ymd_string;
     graph_date = MakeDateString(graph_date_ymd);
@@ -599,7 +590,7 @@ void OpenLogFiles(int create, int control)
         fname_log.Printf(_T("%s/d%d_%s"), data_year_dir.c_str(), inverter_address[inv], date_ymd_string.c_str());
 
         // load any data from today's log file
-        graph_panel->ReadEnergyFile(inv, fname_log, control, NULL);
+        graph_panel->ReadEnergyFile(inv, fname_log, control);
 
         strncpy0(fname, wxString(fname_log + _T(".txt")).mb_str(wxConvLocal), sizeof(fname));
 
@@ -635,29 +626,13 @@ void OpenLogFiles(int create, int control)
 int CounterString(char *string, int inv, int counter)
 {//==================================================
     unsigned long duration;
-    int len;
-    int ix;
-    char *p;
-    char buf[20];
-    char padding[20];
-    static const char *counter_name[4] = {
+    static const char *counter_name[3] = {
         "Total Running Time   (Lifetime)      ",
         "Partial Running Time (since reset)",
         "Total Time With Grid Connection   "};
 
     duration = inverters[inv].counters[counter];
-    sprintf(buf, "%.2f", (double)duration/3600);
-    len = strlen(buf);
-
-    p = padding;
-    ix = (8 - len);
-    while(ix-- > 0)
-    {
-        *p++ = ' ';
-    }
-    *p = 0;
-
-    sprintf(string, "%s\t%s%9.2f hrs\n", counter_name[counter], padding, (double)duration/3600);
+    sprintf(string, "%s\t%9.2f hrs\n", counter_name[counter], (double)duration/3600);
     return(strlen(string));
 }
 
@@ -774,7 +749,7 @@ int Mainframe::DataResponse(int data_ok, INVERTER_RESPONSE *ir)
     time(&current_time);
     btime = *localtime(&current_time);
     computer_seconds = btime.tm_hour*3600 + btime.tm_min*60 + btime.tm_sec;
-    sprintf(ymd, "%.4d%.2d%.2d", btime.tm_year+1900, btime.tm_mon+1, btime.tm_mday);
+    strftime(ymd, sizeof(ymd), "%Y%m%d", &btime);
 
     // Check for any unsent data for pvoutput.org
     ResendPvoutput(computer_seconds / 120);
@@ -880,9 +855,6 @@ LogCommMsg(wxString::Format(_T("Program start: Energy %7.3f  %8.3f %8.3f %9.3f %
 
                 // remove old entries from the alarms file
                 PruneAlarmFile(inv);
-
-                // set inverter time to computer time (if it differs by more than ??)
-//                QueueCommand(inv, cmdSetInvTime2);
             }
         }
 
@@ -998,14 +970,7 @@ LogCommMsg(wxString::Format(_T("Program start: Energy %7.3f  %8.3f %8.3f %9.3f %
 
                             fputc('\n', iv->f_log);
                             if(iv->period_in_minute == 0)
-                            {
-#ifdef FLASH_MEMORY
-                                if((iv->previous_minute % 5) == 0)
-                                    fflush(iv->f_log);
-#else
                                 fflush(iv->f_log);
-#endif
-                            }
                         }
                     }
                 }
@@ -1021,7 +986,6 @@ LogCommMsg(wxString::Format(_T("Program start: Energy %7.3f  %8.3f %8.3f %9.3f %
             iv->averages[3] = 0;
             iv->averages[4] = 0;
             iv->averages[5] = 0;
-            iv->averages[6] = 0;
             ir->n_av_pw0 = 0;
             ir->n_av_pwin = 0;
             ir->n_av_tmpr = 0;
@@ -1037,7 +1001,6 @@ LogCommMsg(wxString::Format(_T("Program start: Energy %7.3f  %8.3f %8.3f %9.3f %
             iv->averages[2] += ir->vt[1];
             iv->averages[3] += ir->pw[2];
             iv->averages[4] += ir->vt[2];
-            iv->averages[6] += ir->vt[0];
             ir->n_av_pwin++;
         }
         if(ir->flags & IR_HAS_TEMPR)
@@ -1079,7 +1042,6 @@ LogCommMsg(wxString::Format(_T("Program start: Energy %7.3f  %8.3f %8.3f %9.3f %
                 {
                     datarec.tmpr = ToShort(tmpr_max * 100);
                 }
-                datarec.pwi = 0;
 
                 energy_today = inverters[0].energy_total[0] + inverters[1].energy_total[0];
                 if(energy_today != prev_energy_today)
@@ -1196,56 +1158,42 @@ void Mainframe::OnKey(wxKeyEvent &event)
 
 
 
-const wxString key_info = _T(""
-"F2     \tToday's charts.\n"
-"F3     \tHistogram of daily energy totals.\n"
-"F4     \tInverter status and alarm state.\n"
-"F11    \tToggle full-screen display.\n"
-"Escape \tEnd full-screen display.\n"
-" [     \tShow the charts for the previous day.\n"
-" ]     \tShow the charts for the next day.\n"
-"\n"
-"Page Up\tDisplay the next chart page.\n"
-"Page Down\tDisplay the previous chart page.\n"
-"Home   \tDisplay the first chart page.\n"
-"End    \tDisplay the last chart page.\n"
-" <   > \tChange the x-scale.\n"
-"Up,  Down\tChange the y-scale (power graphs only).\n"
-"Left,  Right\tHorizontal scroll.");
+// The help, from help.html, which the Makefile builds into the program.
+// Links within it are followed in the help window, other links open in the web browser.
+#include "help_html.h"
 
+class HelpWindow: public wxHtmlWindow
+{//==================================
+    public:
+        HelpWindow(wxWindow *parent) : wxHtmlWindow(parent) {}
 
-wxHtmlWindow *html_help = NULL;
-wxDialog *dlg_help = NULL;
+        virtual void OnLinkClicked(const wxHtmlLinkInfo &link)
+        {
+            if(link.GetHref().StartsWith(_T("#")))
+                wxHtmlWindow::OnLinkClicked(link);
+            else
+                wxLaunchDefaultBrowser(link.GetHref());
+        }
+};
+
 
 void Mainframe::ShowHelp()
 {//=======================
+    static wxDialog *dlg_help = NULL;
     int width, height;
-    wxString fname;
 
-#ifdef __WXMSW__
-    // next to the program, the current directory depends on how it was started
-    fname = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPathWithSep() + _T("help.html");
-#else
-    fname = data_system_dir + _T("/help.html");
-#endif
-    if(wxFileExists(fname) == false)
-    {
-        wxMessageBox(key_info, _T("Key commands"), wxOK, this);
-        return;
-    }
-#ifdef __WXMSW__
-    fname = wxFileSystem::FileNameToURL(wxFileName(fname));
-#endif
-
-    mainframe->GetClientSize(&width, &height);
     if(dlg_help == NULL)
     {
-        dlg_help = new wxDialog(mainframe, -1, wxString(_T("Aurora Monitor Help")));
-        html_help = new wxHtmlWindow(dlg_help);
+        dlg_help = new wxDialog(this, -1, _T("Aurora Monitor Help"), wxDefaultPosition, wxDefaultSize,
+                                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+        HelpWindow *html = new HelpWindow(dlg_help);
+        html->SetPage(wxString::FromUTF8(help_html));
     }
-    dlg_help->SetSize(width-800, 0, 800, height);
-    html_help->LoadPage(fname);
+    // at the right of the window, the full height
+    GetClientSize(&width, &height);
+    dlg_help->SetSize(wxMax(width-800, 0), 0, wxMin(800, width), height);
     dlg_help->Show(true);
+    dlg_help->Raise();
 }
 
 
@@ -1287,27 +1235,6 @@ void Mainframe::OnCommand(wxCommandEvent &event)
         DisplayDateGraphs(PrevDate(graph_date_ymd, 0), 1);
         break;
 
-    case idImportStored:
-#ifdef deleted
-        fname = wxFileSelector(_T("Select energy file"), data_dir, wxEmptyString, _T(""), _T("q_*"));
-        if(fname == wxEmptyString)
-            return;
-
-        date = wxGetTextFromUser(_T("Search file for date (yyyy-mm-dd):"), _T("Aurora"), graph_date);
-        result = graph_panel->ReadEnergyFile(-1, fname, 0, date.mb_str(wxConvLocal));
-        if(result == -2)
-        {
-            wxLogError(_T("Data for ") + date + _T(" not found in this file"));
-        }
-        else
-        if(result != 0)
-        {
-            wxLogError(_T("Failed to read data file: ") + fname);
-        }
-        display_today = 0;
-#endif
-        break;
-
     case idDisplayEnergy:
         graph_panel->SetMode(1);
         break;
@@ -1344,10 +1271,6 @@ void Mainframe::OnCommand(wxCommandEvent &event)
 
     case idMenuMqtt:
         dlg_mqtt->ShowDlg();
-        break;
-
-    case idMenuExportPvo:
-        SavePvoutput(0);
         break;
 
     case idMenuSunInfo:
@@ -1465,7 +1388,6 @@ void Mainframe::MakeInverterMenu(int control)
         invMenu->Append(idMenuInverterDailyEnergy+1, _("B:  Retrieve daily energy"));
         invMenu->Append(idMenuInverter10SecEnergy+1, _("B:  Retrieve 10sec energy"));
     }
-//    dataMenu->Append(idMenuExportPvo, _("Export data for pvoutput"));
 
     mbar->Insert(2, invMenu, _T("&Inverter"));
 }
@@ -1486,8 +1408,6 @@ void Mainframe::MakeMenus()
     displayMenu->Append(idNextDate, _T("Next day\t]"));
     displayMenu->Append(idPrevDate, _T("Previous day\t["));
     displayMenu->AppendSeparator();
-//    displayMenu->Append(idImportStored, _T("Import -q energy data"));
-//    displayMenu->AppendSeparator();
     displayMenu->Append(idDisplayEnergy, _T("Energy histogram\tF3"));
     displayMenu->AppendSeparator();
     displayMenu->Append(idMenuInverterState, _T("Inverter status\tF4"));
@@ -1632,8 +1552,6 @@ void Mainframe::OnStartupTimer(wxTimerEvent& WXUNUSED(event))
     graph_panel->Refresh();
     PvoUpdateStatus();
     MqttStart();
-//	my_event.SetId(idRefreshGraph);
-//  wxPostEvent(graph_panel->GetEventHandler(), my_event);
 }
 
 
@@ -1667,10 +1585,8 @@ void Mainframe::OnAbout()
     info.SetVersion(_("test build"), _("Test build"));
     info.SetDescription(_("Receives and displays data from up to 2 Aurora power inverters.\n"));
     info.SetCopyright(_T("(C) 2012 Jonathan Duddington <jonsd@users.sourceforge.net>"));
-    info.SetLicence(_T("GNU GENERAL PUBLIC LICENSE Version 3\n\nhttp://www.gnu.org/licenses/gpl.html"));
+    info.SetLicence(_T("GNU GENERAL PUBLIC LICENSE Version 3\n\nhttps://www.gnu.org/licenses/gpl.html"));
     info.SetIcon(GetIcons().GetIcon(wxSize(64, 64)));
 
     wxAboutBox(info);
-
-
 }

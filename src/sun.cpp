@@ -25,7 +25,7 @@ double TimeZone2 = 0;
 double Timezone = 0;
 double Latitude = 0;
 double Longitude = 0;
-double Timezone3;    // timezone for the specified date (including daylighyt saving time)
+double Timezone3;    // timezone for the specified date (including daylight saving time)
 
 
 SUN sun;
@@ -63,12 +63,9 @@ double CalcSun2(int date, int time_ix, int control)
     double EccentEarthOrbit;
     double SunEqOfCtr;
     double SunTrueLong;  // (deg)
-    //double SunTrueAnom;  // (rad)
-    //double SunRadVector; // (AUs)
     double SunAppLong;  // (deg)
     double MeanObliqEcliptic;  // (deg)
     double ObliqCorr;  // (deg)
-//    double SunRtAscen;  // (deg)
     double SunDeclinRad;  //  (rad)
     double y;
     double EqOfTime;  // (mins)
@@ -97,12 +94,9 @@ double CalcSun2(int date, int time_ix, int control)
     EccentEarthOrbit = 0.016708634 - jCentury*(0.000042037+0.0001537*jCentury);
     SunEqOfCtr = sin(GeomMeanAnomSun)*(1.914602-jCentury*(0.004817+0.000014*jCentury))+sin(2*GeomMeanAnomSun)*(0.019993-0.000101*jCentury)+sin(3*GeomMeanAnomSun)*0.000289;
     SunTrueLong = GeomMeanLongSun + SunEqOfCtr;
-//    SunTrueAnom = GeomMeanAnomSun + SunEqOfCtr;
-//    SunRadVector = (1.000001018*(1-EccentEarthOrbit*EccentEarthOrbit))/(1+EccentEarthOrbit*cos(SunTrueAnom));
     SunAppLong = SunTrueLong-0.00569-0.00478*sin(RADIANS(125.04-1934.136*jCentury));
     MeanObliqEcliptic = 23+(26+((21.448-jCentury*(46.815+jCentury*(0.00059-jCentury*0.001813))))/60)/60;
     ObliqCorr = MeanObliqEcliptic+0.00256*cos(RADIANS(125.04-1934.136*jCentury));
-//    SunRtAscen = DEGREES(atan2(cos(RADIANS(SunAppLong)), cos(RADIANS(ObliqCorr))*sin(RADIANS(SunAppLong))));
     SunDeclinRad = asin(sin(RADIANS(ObliqCorr))*sin(RADIANS(SunAppLong)));
     y = tan(RADIANS(ObliqCorr/2))*tan(RADIANS(ObliqCorr/2));
     EqOfTime = 4*DEGREES(y*sin(2*RADIANS(GeomMeanLongSun))-2*EccentEarthOrbit*sin(GeomMeanAnomSun)+4*EccentEarthOrbit*y*sin(GeomMeanAnomSun)*cos(2*RADIANS(GeomMeanLongSun))-0.5*y*y*sin(4*RADIANS(GeomMeanLongSun))-1.25*EccentEarthOrbit*EccentEarthOrbit*sin(2*GeomMeanAnomSun));

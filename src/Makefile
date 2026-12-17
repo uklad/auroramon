@@ -16,6 +16,12 @@ ALL_CXXFLAGS = $(CXXFLAGS) `$(WX_CONFIG) --cxxflags` -I. -MMD -MP
 
 all: auroramon
 
+# help.html is built into the program, so that Help works wherever it's installed
+help_html.h: ../help.html
+	{ echo 'static const char help_html[] = R"auroramon_help('; cat ../help.html; echo ')auroramon_help";'; } > $@
+
+auroramonMain.o: help_html.h
+
 %.o: %.cpp
 	$(CXX) $(ALL_CXXFLAGS) -c $< -o $@
 
@@ -26,7 +32,7 @@ auroramon: $(OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $(OBJS) `$(WX_CONFIG) --libs`
 
 clean:
-	rm -f *.o *.d *~
+	rm -f *.o *.d *~ help_html.h
 
 distclean: clean
 	rm -f auroramon auroramon.exe

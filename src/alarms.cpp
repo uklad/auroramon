@@ -304,7 +304,7 @@ DlgAlarms *dlg_alarms = NULL;
 static const wxString labels[5] = {_T("Global state"), _T("Inverter state"), _T("Chnl 1 DC/DC"), _T("Chnl 2 DC/DC"), _T("Alarm state")};
 
 DlgAlarms::DlgAlarms(wxWindow *parent)
-    : wxDialog(parent, -1, _T("Inverter Status"), wxPoint(0, 116), wxSize(320,280+DLG_HX))
+    : wxDialog(parent, -1, _T("Inverter Status"), wxPoint(0, 116))   // Arrange() sets the size
 {//====================================
     int x = 0;
     int y;
@@ -333,7 +333,7 @@ DlgAlarms::DlgAlarms(wxWindow *parent)
 }
 
 
-void DlgAlarms::Layout(int which_inverter)
+void DlgAlarms::Arrange(int which_inverter)
 {//=======================================
     // which_inverter:  bit 0,  show data for inverter 0
     //                  bit 1,  show data for inverter 1
@@ -404,17 +404,8 @@ void DlgAlarms::Close(void)
     Show(false);
 }
 
-void DlgAlarms::OnButton(wxCommandEvent &event)
-{//===========================================
-    int id;
-
-    id = event.GetId();
-    if(id == dlgOK)
-    {
-    }
-    else
-    {
-    }
+void DlgAlarms::OnButton(wxCommandEvent& WXUNUSED(event))
+{//=====================================================
     Close();
 }
 
@@ -526,7 +517,7 @@ void GotInverterStatus(int inv)
                         sprintf(buf, "?? Alarm %d", alarm);
                         p = buf;
                     }
-                    sprintf(buf_date, "%.4d-%.2d-%.2d", btime->tm_year+1900, btime->tm_mon+1, btime->tm_mday);
+                    strftime(buf_date, sizeof(buf_date), "%Y-%m-%d", btime);
                     if(strcmp(buf_date, ymd_alarm) != 0)
                     {
                         // the first alarm of a new date, add a blank line
@@ -562,7 +553,7 @@ void GotInverterStatus(int inv)
         {
             wxBell();  // previously there was no alarm
         }
-        dlg_alarms->Layout(1 << inv);
+        dlg_alarms->Arrange(1 << inv);
         DisplayState(inv);
         dlg_alarms->Show(true);
 
@@ -573,7 +564,7 @@ void GotInverterStatus(int inv)
 
 void ShowInverterStatus()
 {//======================
-    dlg_alarms->Layout(3);
+    dlg_alarms->Arrange(3);
     {
         wxMutexLocker lock(comms_mutex);   // the inverter thread updates the state
         DisplayState(0);

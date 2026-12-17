@@ -1,12 +1,4 @@
-
-auroramon-1.07c.zip
-Contains the source code files and also binaries for 32-bit and 64-bit
-Linux.  The binaries are of version 1.07, they don't include the changes
-listed below.
-
-setup_auroramon-1.07.exe
-Is the installer for the Windows version.
-
+Aurora Monitor, changes in each version.  See README.md for how to build it.
 
 ---------
 Test builds  (modified from 1.07, not by the original author)
@@ -99,6 +91,33 @@ PVOutput.org:
     too.  Use Settings->Inverter->Auto retrieve 5 minute energy data to retrieve
     the data at the first reading of each day.  Days which have gone from the
     inverter's memory are filled from the saved yyyy/dN_yyyymmdd.txt files.
+
+Charts:
+40. The power graphs scale themselves on every page, so that the day's highest
+    power is level with the top of that day's Sun Elevation line.  The Up and
+    Down keys still change the scale from there.
+41. The "hatch" style can be chosen in Settings->Charts.
+
+Help:
+42. The help is built into the program, so Help->Help information (F1) works
+    without copying help.html anywhere.  Links to web sites open in the browser.
+43. The help had Page Up and Page Down the wrong way round, and now lists F1,
+    Ctrl+N and Ctrl+P.
+
+Fixes:
+44. Settings->Location lost the minus sign of a longitude or latitude between
+    0 and -1 degrees, such as -0:07:30, when OK was pressed.
+45. A day file whose date didn't match its year directory stopped the rest of
+    that directory being found, so those days were missing from Select day.
+
+Code review:
+46. Removed code which nothing used: reading Aurora Communicator, "aurora -q"
+    and binary log files (there was no menu item for them), the hidden
+    "export for pvoutput" command, and blocks which were already disabled.
+47. The inverter thread sends a new event for each poll, with wxQueueEvent(),
+    instead of reusing one global event.
+48. Builds without compiler warnings.  The source files use LF line endings,
+    and spaces for indentation.
 
 ---------
 Version 1.07   16.05.2013

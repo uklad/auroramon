@@ -45,8 +45,6 @@
 #endif
 
 
-// #define FLASH_MEMORY   // write to files less often
-
 enum
 {
     idMenuInverterInfo  = 1000,
@@ -71,7 +69,6 @@ enum
     idDisplayDate,
     idNextDate,
     idPrevDate,
-    idImportStored,
     idDisplayEnergy,
     idMenuEditCharts,
     idMenuEditHistogram,
@@ -89,8 +86,6 @@ enum
 
     idMenuHelp,
     idMenuFullscreen,
-    idMenuExportPvo,
-    idInverterResponse,
     idInverterData,
     idInverterFail,
     idInverterModelError,
@@ -163,14 +158,12 @@ enum
 #define N_INV     2      // max. of 2 inverters
 #define N_10SEC   8640   // number of 10 second periods in a day
 #define MAX_GAP   18     // interpolate gaps of less than this, *10sec.
-#define N_AVERAGES 7
+#define N_AVERAGES 6
 
 
 typedef struct {
     int flags;
     time_t time;
-//    int seconds;
-    char timedate[18];
     float vt[3];
     float ct[3];
     float pw[3];
@@ -233,19 +226,7 @@ typedef struct {
     unsigned short pw2;  // string 2 power * X_PI
     unsigned short vt2;  // string 2 voltage * X_VI
     short tmpr;          // temperature * 100
-    unsigned short pwi;  // stored power readings from the inverter
 } DATAREC;
-
-typedef struct {
-    unsigned short time;
-    unsigned short pw0;  // multipliers are the same as for DATAREC
-    unsigned short pw1;
-    unsigned short vt1;
-    unsigned short pw2;
-    unsigned short vt2;
-    short tmpr;
-    unsigned short spare;
-} BINARY_LOG;
 
 typedef struct {
     int sunrise;
@@ -263,12 +244,6 @@ typedef struct {
     double noon_azim;
 } SUN;
 
-
-#ifdef __WXMSW__
-#define DLG_HX       27
-#else
-#define DLG_HX       0
-#endif
 
 #define N_EXTRA_READINGS  8
 
@@ -379,7 +354,6 @@ enum {
 #define gHATCH  0x4
 
 #define gINUSE  0x1
-#define gDATE   0x2
 #define gBACK_COLOUR  0x10
 
 
@@ -408,7 +382,7 @@ class GraphPanel: public wxScrolledWindow
     public:
         GraphPanel(wxWindow *parent, const wxPoint& pos, const wxSize &size);
         virtual void OnDraw(wxDC &dc);
-        int ReadEnergyFile(int inv, wxString filename, int control, const char *datastr);
+        int ReadEnergyFile(int inv, wxString filename, int control);
         void AddPoint(int inverter, int time, DATAREC *datarec, int control);
         int OnKey2(wxKeyEvent& event);
         void ResetGraph(void);
@@ -628,6 +602,7 @@ class DlgSetTime: public wxDialog
     private:
         void OnButton(wxCommandEvent &event);
         void OnTimer(wxTimerEvent &event);
+        void ShowTimes();
 
         wxTimer settime_timer;
         wxButton *button_OK;
@@ -781,7 +756,7 @@ class DlgAlarms: public wxDialog
 {//==============================
     public:
         DlgAlarms(wxWindow *parent);
-        void Layout(int which_inverter);
+        void Arrange(int which_inverter);
         void Close(void);
 
         wxStaticText *inverter_name[2];
@@ -811,7 +786,6 @@ class DlgCoords: public wxDialog
 #define cmdExtraDsp       21
 #define cmdExtraDsp2      22
 #define cmdGetInvTime     23
-#define cmdSetInvTime     24
 #define cmdSetInvTime2    25
 #define cmdResetPartial   26
 #define cmdInverter10SecEnergy 27
@@ -826,7 +800,6 @@ class DlgCoords: public wxDialog
 #define CLOCK_RETRY_WAIT  3600        // seconds, the longest wait for another check after those attempts failed
 #endif
 
-extern wxString cmdoutput;
 extern int command_inverter;
 extern int command_type;
 
@@ -933,14 +906,13 @@ extern wxString SelectDisplayDate();
 extern wxString NextDate(const wxString date_str, int skip);
 extern wxString PrevDate(const wxString date_str, int skip);
 extern wxString YesterdayDate(const wxString date_str);
-extern wxString DateAtCursor(int x);
 extern int DateEnergy(const wxString date_str);
 extern void GotInverterInfo(int inv, int ok);
 extern int QueueCommand(int inv, int type);
 
 extern Mainframe *mainframe;
 extern wxPanel *status_panel;
-extern wxCommandEvent my_event;
+wxDECLARE_EVENT(wxEVT_INVERTER, wxCommandEvent);
 
 extern DlgChart *dlg_chart;
 extern DlgSetup *dlg_setup;
@@ -995,7 +967,7 @@ extern double Longitude;
 extern double TimeZone2;
 extern double Timezone;
 extern SUN sun;
-unsigned extern short sun_azimuth[N_10SEC];
+extern unsigned short sun_azimuth[N_10SEC];
 extern short sun_elevation[N_10SEC];
 extern short sun_intensity[N_PANEL_GROUPS][N_10SEC];
 extern PANEL_GROUP panel_groups[N_PANEL_GROUPS];

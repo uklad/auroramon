@@ -207,8 +207,6 @@ void ConfigSave(int control)
         pConfig->Write(_T("previous_total"), inverters[inv].previous_total);
         pConfig->Write(_T("energy"), wxString::Format(_T("%f %f %f %f %f %f %d"),
                 e[0],e[1],e[2],e[3],e[4],e[5], inverters[inv].peak));
-//        pConfig->Write(_T("logperiod"), logging_period_index[inv]);
-//        pConfig->Write(_T("logpath"), logging_path[inv]);
     }
 
     for(ix=0; ix<N_PANEL_GROUPS; ix++)
@@ -218,11 +216,7 @@ void ConfigSave(int control)
         pConfig->Write(_T("facing"), panel_groups[ix].facing);
     }
 
-
-//	if(control == 0)
-//		delete wxFileConfig::Set((wxFileConfig *)NULL);  // program exit
-//    else
-        pConfig->Flush();
+    pConfig->Flush();
 }
 
 bool auroraApp::OnInit()
@@ -251,8 +245,8 @@ int auroraApp::OnExit()
 }
 
 
+// copy a string, truncated if necessary to fit 'size' bytes, always with a terminating zero
 void strncpy0(char *to, const char* from, int size)
 {
-    strncpy(to, from, size);
-    to[size-1] = 0;
+    snprintf(to, size, "%s", from);
 }
