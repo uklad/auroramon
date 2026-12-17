@@ -13,13 +13,14 @@
 <P></P>
 
   <UL>
-  <LI><A HREF="#toc1">1. Introduction</A>
-  <LI><A HREF="#toc2">2. Installation</A>
+  <LI><A HREF="#toc16">1. Keys</A>
+  <LI><A HREF="#toc1">2. Introduction</A>
+  <LI><A HREF="#toc2">3. Installation</A>
     <UL>
-    <LI><A HREF="#toc3">2.1. Windows</A>
-    <LI><A HREF="#toc4">2.2. Linux</A>
+    <LI><A HREF="#toc3">3.1. Windows</A>
+    <LI><A HREF="#toc4">3.2. Linux</A>
     </UL>
-  <LI><A HREF="#toc5">3. Setup</A>
+  <LI><A HREF="#toc5">4. Setup</A>
       <UL>
       <LI><A HREF="#toc6">Settings -&gt; Setup  dialog</A>
       <LI><A HREF="#toc7">Settings -&gt; Location dialog</A>
@@ -27,7 +28,7 @@
       <LI><A HREF="#toc9">Settings -&gt; PVOutput.org</A>
       <LI><A HREF="#mqtt">Settings -&gt; MQTT (Home Assistant)</A>
       </UL>
-  <LI><A HREF="#toc10">4. Inverter Menu</A>
+  <LI><A HREF="#toc10">5. Inverter Menu</A>
       <UL>
       <LI><A HREF="#toc11">Inverter information</A>
       <LI><A HREF="#toc12">Set inverter time</A>
@@ -35,7 +36,6 @@
       <LI><A HREF="#toc14">Retrieve daily energy</A>
       <LI><A HREF="#toc15">Retrieve 10 second energy</A>
       </UL>
-  <LI><A HREF="#toc16">5. Keys</A>
   <LI><A HREF="#toc17">6. Files</A>
     <UL>
     <LI><A HREF="#toc18">6.1. Inverter data files</A>
@@ -63,8 +63,90 @@
 <HR NOSHADE SIZE=1>
 <P></P>
 
+<A NAME="toc16"></A>
+<H1>1. Keys</H1>
+
+<P>
+These keys can be used in the graph window:
+</P>
+
+<TABLE BORDER="1" CELLPADDING="4">
+<TR valign="top">
+<TD><B>F1</B></TD>
+<TD>Show this help.</TD>
+</TR>
+<TR valign="top">
+<TD><B>F2</B></TD>
+<TD>Display the continuously updated graphs of today's data from the inverters.</TD>
+</TR>
+<TR valign="top">
+<TD><B>F3</B></TD>
+<TD>Display a histogram of daily energy totals for past days.</TD>
+</TR>
+<TR valign="top">
+<TD><B>F4</B></TD>
+<TD>Display the inverter status and current alarm state.</TD>
+</TR>
+<TR valign="top">
+<TD><B>F11</B></TD>
+<TD>Toggle full-screen display.</TD>
+</TR>
+<TR valign="top">
+<TD><B>Escape</B></TD>
+<TD>End full-screen display.</TD>
+</TR>
+<TR valign="top">
+<TD><B>[</B></TD>
+<TD>Show the charts for the previous day.</TD>
+</TR>
+<TR valign="top">
+<TD><B>]</B></TD>
+<TD>Show the charts for the next day.</TD>
+</TR>
+<TR valign="top">
+<TD><B>Ctrl+P</B> &nbsp; <B>Ctrl+N</B></TD>
+<TD>Show the charts for the previous or next day which has data.</TD>
+</TR>
+<TR valign="top">
+<TD><B>Page Up</B></TD>
+<TD>Display the previous chart page.</TD>
+</TR>
+<TR valign="top">
+<TD><B>Page Down</B></TD>
+<TD>Display the next chart page.</TD>
+</TR>
+<TR valign="top">
+<TD><B>Home</B></TD>
+<TD>Display the first chart page.</TD>
+</TR>
+<TR valign="top">
+<TD><B>End</B></TD>
+<TD>Display the last chart page.</TD>
+</TR>
+<TR valign="top">
+<TD><B>Up,  Down</B></TD>
+<TD>Change the y-scale (for power graphs only).</TD>
+</TR>
+<TR valign="top">
+<TD><B>Left,  Right</B></TD>
+<TD>Horizontal scroll.</TD>
+</TR>
+<TR valign="top">
+<TD><B>&lt;</B> &nbsp; <B>&gt;</B></TD>
+<TD>Change the x-scale.</TD>
+</TR>
+</TABLE>
+
+<P>
+With the mouse: double-click or right-click a chart to show the values at that time, then click
+elsewhere on the chart to move it.  Double-click or right-click again to close it.
+On the energy histogram, double-click a day to show its charts.
+</P>
+
+<HR NOSHADE SIZE=1>
+
 <A NAME="toc1"></A>
-<H1>1. Introduction</H1>
+<H1>2. Introduction</H1>
 
 <P>
 The <B>Aurora Monitor</B> graphical application program continuously monitors the
@@ -84,10 +166,10 @@ It also stores the data so that graphs from previous days can be displayed.
 <HR NOSHADE SIZE=1>
 
 <A NAME="toc2"></A>
-<H1>2. Installation</H1>
+<H1>3. Installation</H1>
 
 <A NAME="toc3"></A>
-<H2>2.1. Windows</H2>
+<H2>3.1. Windows</H2>
 
 <P>
 Unzip the files to a folder and run <B>auroramon.exe</B>.  Keep the files together, it needs the
@@ -95,7 +177,7 @@ Unzip the files to a folder and run <B>auroramon.exe</B>.  Keep the files togeth
 </P>
 
 <A NAME="toc4"></A>
-<H2>2.2. Linux</H2>
+<H2>3.2. Linux</H2>
 
 <P>
 The program is built from its source code, which needs <B>wxWidgets</B> 3.1.5 or later.
@@ -114,7 +196,7 @@ This help is built into the program, and <B>Help -&gt; Help information</B> or <
 <HR NOSHADE SIZE=1>
 
 <A NAME="toc5"></A>
-<H1>3. Setup</H1>
+<H1>4. Setup</H1>
 
 <A NAME="toc6"></A>
 <H3>Settings -&gt; Setup  dialog</H3>
@@ -312,7 +394,7 @@ These messages are retained by the broker, so a program which connects later get
 <HR NOSHADE SIZE=1>
 
 <A NAME="toc10"></A>
-<H1>4. Inverter Menu</H1>
+<H1>5. Inverter Menu</H1>
 
 <A NAME="toc11"></A>
 <H3>Inverter information</H3>
@@ -409,82 +491,6 @@ still being monitored.
 
 <HR NOSHADE SIZE=1>
 
-<A NAME="toc16"></A>
-<H1>5. Keys</H1>
-
-<P>
-These keys can be used in the graph window:
-</P>
-
-<TABLE BORDER="1" CELLPADDING="4">
-<TR valign="top">
-<TD><B>F1</B></TD>
-<TD>Show this help.</TD>
-</TR>
-<TR valign="top">
-<TD><B>F2</B></TD>
-<TD>Display the continuously updated graphs of today's data from the inverters.</TD>
-</TR>
-<TR valign="top">
-<TD><B>F3</B></TD>
-<TD>Display a histogram of daily energy totals for past days.</TD>
-</TR>
-<TR valign="top">
-<TD><B>F4</B></TD>
-<TD>Display the inverter status and current alarm state.</TD>
-</TR>
-<TR valign="top">
-<TD><B>F11</B></TD>
-<TD>Toggle full-screen display.</TD>
-</TR>
-<TR valign="top">
-<TD><B>Escape</B></TD>
-<TD>End full-screen display.</TD>
-</TR>
-<TR valign="top">
-<TD><B>[</B></TD>
-<TD>Show the charts for the previous day.</TD>
-</TR>
-<TR valign="top">
-<TD><B>]</B></TD>
-<TD>Show the charts for the next day.</TD>
-</TR>
-<TR valign="top">
-<TD><B>Ctrl+P</B> &nbsp; <B>Ctrl+N</B></TD>
-<TD>Show the charts for the previous or next day which has data.</TD>
-</TR>
-<TR valign="top">
-<TD><B>Page Up</B></TD>
-<TD>Display the previous chart page.</TD>
-</TR>
-<TR valign="top">
-<TD><B>Page Down</B></TD>
-<TD>Display the next chart page.</TD>
-</TR>
-<TR valign="top">
-<TD><B>Home</B></TD>
-<TD>Display the first chart page.</TD>
-</TR>
-<TR valign="top">
-<TD><B>End</B></TD>
-<TD>Display the last chart page.</TD>
-</TR>
-<TR valign="top">
-<TD><B>Up,  Down</B></TD>
-<TD>Change the y-scale (for power graphs only).</TD>
-</TR>
-<TR valign="top">
-<TD><B>Left,  Right</B></TD>
-<TD>Horizontal scroll.</TD>
-</TR>
-<TR valign="top">
-<TD><B>&lt;</B> &nbsp; <B>&gt;</B></TD>
-<TD>Change the x-scale.</TD>
-</TR>
-</TABLE>
-
-<HR NOSHADE SIZE=1>
-
 <A NAME="toc17"></A>
 <H1>6. Files</H1>
 
@@ -531,7 +537,7 @@ Each line contains the average of the values which have been received from the i
 a 10 second period.  The time shown is the computer time at the start of the period.
 </P>
 <P>
-Additional fields can be added by using the <B>Settings -&gt; Extra readings</B> dialog (see 6.4 below).
+Additional fields can be added by using the <B>Settings -&gt; Extra readings</B> dialog (see <A HREF="#toc30">7.4 Extra Readings</A>).
 These are only read once for each 10 second period.
 </P>
 <P>
@@ -883,7 +889,7 @@ and the default set of numeric values on the Status Bar.
 <P>
 Open the <B>Settings -&gt; Extra readings</B> dialog from the menu-bar.  This allows you to add from a list of
 extra reading types.  If you check the <B>Numeric</B> option then the reading is added to the Status Bar.  If you
-check the <B>Graph</B> option then values for this item are stored in the Inverter Data files (see 5.1 above)
+check the <B>Graph</B> option then values for this item are stored in the Inverter Data files (see <A HREF="#toc18">6.1 Inverter data files</A>)
 and an additional item is added to the list of graph types in the <B>Chart settings dialog</B>.
 </P>
 <P>
