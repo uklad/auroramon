@@ -27,20 +27,20 @@
 
 
 BEGIN_EVENT_TABLE(DlgChart, wxDialog)
-	EVT_BUTTON(dlgOK, DlgChart::OnButton)
-	EVT_BUTTON(dlgAccept, DlgChart::OnButton)
-	EVT_BUTTON(dlgCancel, DlgChart::OnButton)
-	EVT_BUTTON(dlgInsert, DlgChart::OnButton)
-	EVT_BUTTON(dlgDelete, DlgChart::OnButton)
-	EVT_BUTTON(dlgDefault, DlgChart::OnButton)
+    EVT_BUTTON(dlgOK, DlgChart::OnButton)
+    EVT_BUTTON(dlgAccept, DlgChart::OnButton)
+    EVT_BUTTON(dlgCancel, DlgChart::OnButton)
+    EVT_BUTTON(dlgInsert, DlgChart::OnButton)
+    EVT_BUTTON(dlgDelete, DlgChart::OnButton)
+    EVT_BUTTON(dlgDefault, DlgChart::OnButton)
     EVT_SPINCTRL(idPageSpin, DlgChart::OnPageSpin)
-	EVT_BUTTON(idGraphA_1, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_2, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_3, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_4, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_5, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_1, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_2, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_3, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_4, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_5, DlgChart::OnColourButton)
 
-	EVT_CHOICE(-1, DlgChart::OnGraphChoice)
+    EVT_CHOICE(-1, DlgChart::OnGraphChoice)
     EVT_TEXT_ENTER(-1, DlgChart::OnTextEnter)
 END_EVENT_TABLE()
 
@@ -125,19 +125,6 @@ int palette_colours[16] = {
 #define N_GRAPHTYPES_PRESET 15
 int n_graphtypes = N_GRAPHTYPES_PRESET;   // initialized to the number of preset graph types
 
-/*
-typedef struct {
-    int dsp_code;
-    const char *name;
-    const char *mnemonic;
-    const char *mnem2;
-    int per_inverter;
-    unsigned char decimalplaces;
-    int default_range;
-    int addition;
-    int multiply;
-} GRAPH_TYPE;
-*/
 GRAPH_TYPE graph_types[N_GRAPHTYPES+1] = {
     { 0, "none",          "none",       "none", 0, 0,    0,  0, 1},
     { 0, "Power Total",   "Power_tot",  "ptot", 0, 0, 3500,  0, X_PO},
@@ -167,19 +154,6 @@ GRAPH_TYPE graph_types[N_GRAPHTYPES+1] = {
 };
 
 
-/*
-typedef struct {
-    int dsp_code;
-    const char *name;
-    const char *mnemonic;
-    unsigned char decimalplaces;
-    int multiplier;
-    int default_range;
-    int addition;
-    int multiply;
-} EXTRA_READING_TYPE;
-*/
-
 EXTRA_READING_TYPE extra_reading_types[] = {
     { 0, "none", "none", 0, 0, 0, 0, 1},
     {64, "Energy Today",    "Energy",  2,    1,  25,  0, 500},
@@ -206,7 +180,6 @@ EXTRA_READING_TYPE extra_reading_types[] = {
     {32, "Grid V Average",  "Vg_Av",   1,    1,  600,  0, 100},
     {36, "Grid V Neutral",  "Vg_N",    1,    1,  600,  0, 100},
     {29, "Grid Freq Dc/Dc", "Hz_Dc",   2,    1,  100,  0, 100},
-//    {38, "? 38",            "?_38",    1,    1,  100,  0, 100},
 
     {21, "Tempr Booster",   "TmprBo",  1,    1,   70, 50, 100},  // allow for negative temperatures
     {22, "Tempr Inverter",  "TmprIv",  1,    1,   70, 50, 100},
@@ -218,7 +191,7 @@ EXTRA_READING_TYPE extra_reading_types[] = {
     {55, "Fan 3 Speed",     "Fan_3",   0,    1, 1000,  0, 10},
 
     {37, "Wind gen. freq",  "Wind_Hz",  1,    1, 100,  0, 100},
-    {0, NULL, NULL, 0, 0}
+    {0, NULL, NULL, 0, 0, 0, 0, 0}
 };
 
 
@@ -396,8 +369,8 @@ void SetExtraReadings(wxString string)
 
 
 BEGIN_EVENT_TABLE(DlgExtraR, wxDialog)
-	EVT_BUTTON(dlgOK, DlgExtraR::OnButton)
-	EVT_BUTTON(dlgCancel, DlgExtraR::OnButton)
+    EVT_BUTTON(dlgOK, DlgExtraR::OnButton)
+    EVT_BUTTON(dlgCancel, DlgExtraR::OnButton)
 END_EVENT_TABLE()
 
 
@@ -449,9 +422,6 @@ void DlgExtraR::ShowDlg()
         t_type[ix]->SetSelection(extra_readings[ix].type);
         t_graph[ix]->SetValue((bool)extra_readings[ix].graph_slot);
         t_numeric[ix]->SetValue((bool)extra_readings[ix].status_slot);
-
-//        if(extra_readings[ix].type == 0)
-//            t_graph[ix]->SetValue(true);   // preset 'graph' by default
     }
     SetSize(200, 150, wxDefaultCoord, wxDefaultCoord, wxSIZE_USE_EXISTING);
     ShowModal();
@@ -689,23 +659,6 @@ void InitCharts2()
 }
 
 
-void MakeInverterNames(int control)
-{//=====================
-    InverterNames.Empty();
-
-    if(control == 0)
-    {
-        // for chart setup dialog
-        InverterNames.Add(_T("A "));
-        InverterNames.Add(_T("B "));
-    }
-    else
-    {
-        InverterNames.Add(wxString::Format(_T("A  (address #%d) "), inverter_address[0]));
-        if(inverter_address[1] != 0)
-            InverterNames.Add(wxString::Format(_T("B  (address #%d) "), inverter_address[1]));
-    }
-}
 
 
 DlgChart::DlgChart(wxWindow *parent)
@@ -719,7 +672,9 @@ DlgChart::DlgChart(wxWindow *parent)
     wxFlexGridSizer *grid = new wxFlexGridSizer(7, DLG_GAP/2, DLG_GAP);
     const int flags_hidden = wxRESERVE_SPACE_EVEN_IF_HIDDEN | wxALIGN_CENTER_VERTICAL;
 
-    MakeInverterNames(0);
+    InverterNames.Clear();
+    InverterNames.Add(_T("A "));
+    InverterNames.Add(_T("B "));
 
     ScaleNames.Clear();
     ScaleNames.Add(_T("none"));
@@ -734,6 +689,7 @@ DlgChart::DlgChart(wxWindow *parent)
     StyleNames.Add(_T("solid"));
     StyleNames.Add(_T("thick"));
     StyleNames.Add(_T("thick2"));
+    StyleNames.Add(_T("hatch"));
 
     StatusNames.Clear();
     StatusNames.Add(_T("all"));

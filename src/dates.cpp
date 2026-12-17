@@ -32,7 +32,7 @@ int yearix_first;
 wxArrayString years;
 
 static int collected_dates = 0;
-unsigned char *yeartab_flags[N_YEARS];   // bit 0 - we have some power data, bits 4,5 inv0,inv1 energy has an average value
+unsigned char *yeartab_flags[N_YEARS];   // bit 0 - we have some power data
 unsigned short *yeartab_energy[N_INV][N_YEARS];
 
 static short monthstart1[14] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365, 396};  // non-leap years
@@ -153,9 +153,6 @@ void FindDates()
     wxString extension;
     wxString s;
     FILE *f;
-    int prev_doy = 999;
-    int prev_yearix = -1;
-    float prev_energy_total=0;
     float energy[6];
     char date_str[20];
     char buf[256];
@@ -169,13 +166,9 @@ void FindDates()
 
             doy = DayOfYear(leaf.Right(8), &yearix);
 
-            if(doy >= 0)
-            {
-                if(yeartab_flags[yearix] == NULL)
-                    break;
-
+            // the date in the file name may be outside this year's directory
+            if((doy >= 0) && (yeartab_flags[yearix] != NULL))
                 yeartab_flags[yearix][doy] = 1;   // bit 0: we have some power data for this day
-            }
             fname = wxFindNextFile();
         }
 
@@ -214,37 +207,11 @@ void FindDates()
 
                         if((doy >= 0) && (yeartab_energy[inverter][yearix] != NULL))
                         {
-#ifdef deleted
-                            if((n >= 6) && (yearix == prev_yearix) && ((doy - prev_doy) > 1))
-                            {
-                                // There is a gap in the records of daily energy output.
-                                // Fill with the average.
-                                // Note: not implemented across different years.
-                                int j;
-                                int ndays;
-                                ndays = doy - prev_doy;
-                                energy1 = (int)((energy[4]-prev_energy_total)/ndays * 1000);
-                                if(energy1 < 0)
-                                    energy1 = 0;
-                                for(j=1; j <= ndays; j++)
-                                {
-                                    yeartab_energy[inverter][yearix][prev_doy+j] = energy1;
-                                    yeartab_flags[yearix][prev_doy+j] |= (1 << (inverter+4));   // bits 4,5 this is an average value
-                               }
-                            }
-                            else
-#endif
-                            {
-                                energy1 = (int)(energy[0] * 1000);
-                                if(energy1 < 0)
-                                    energy1 = 0;
-                                yeartab_energy[inverter][yearix][doy] = energy1;
-                            }
-
+                            energy1 = (int)(energy[0] * 1000);
+                            if(energy1 < 0)
+                                energy1 = 0;
+                            yeartab_energy[inverter][yearix][doy] = energy1;
                         }
-                        prev_yearix = yearix;
-                        prev_doy = doy;
-                        prev_energy_total = energy[4];
                     }
 
                     fclose(f);
@@ -554,8 +521,8 @@ void UpdateDailyData(int inv, wxString fname_daily)
                     current_year = year;
                     n_changes_year = 0;
                     buf_inv[0] = 0;
-                    if(f_inv != NULL)
-                        fgets(buf_inv, sizeof(buf_inv), f_inv);
+                    if((f_inv != NULL) && (fgets(buf_inv, sizeof(buf_inv), f_inv) == NULL))
+                        buf_inv[0] = 0;
                 }
 
                 if(f_out != NULL)
@@ -644,7 +611,7 @@ int DisplayDateGraphs(const wxString date_str, int control)
     while(!fname.empty())
     {
         fname2 = fname;
-        if((fname2.Right(4) == _T(".txt")) || (fname2.Right(4) == _T(".dat")))
+        if(fname2.Right(4) == _T(".txt"))
             fname2 = wxFileName(fname).GetName();
 
         if(fname2.Right(8) == date_str)
@@ -661,13 +628,13 @@ int DisplayDateGraphs(const wxString date_str, int control)
             // Fill matching addresses first
             if(addr == inverter_address[0])
             {
-                graph_panel->ReadEnergyFile(0, fname, control, NULL);
+                graph_panel->ReadEnergyFile(0, fname, control);
                 done[0] = 1;
             }
             else
             if(addr == inverter_address[1])
             {
-                graph_panel->ReadEnergyFile(1, fname, control, NULL);
+                graph_panel->ReadEnergyFile(1, fname, control);
                 done[1] = 1;
             }
             else
@@ -683,10 +650,10 @@ int DisplayDateGraphs(const wxString date_str, int control)
     for(j=0; j<ix; j++)
     {
         if(done[0] == 0)
-            graph_panel->ReadEnergyFile(0, not_placed[j], control, NULL);
+            graph_panel->ReadEnergyFile(0, not_placed[j], control);
         else
         if(done[1] == 0)
-            graph_panel->ReadEnergyFile(1, not_placed[j], control, NULL);
+            graph_panel->ReadEnergyFile(1, not_placed[j], control);
     }
 
     CalcSun(graph_date_ymd);
@@ -696,15 +663,12 @@ int DisplayDateGraphs(const wxString date_str, int control)
 
 
 
-//wxColour colour_energy1(0x64c8ff);
-//wxColour colour_energy2(0x84c8ff);
 wxColour month_colours[13] = {
     wxColour(0xccbf7a), wxColour(0xc0e673), wxColour(0x85F279),
     wxColour(0x77E0BA), wxColour(0x6ae6e6), wxColour(0x6bb5ff),
     wxColour(0x8080ff), wxColour(0xa373e6), wxColour(0x7566cc),
     wxColour(0x5a6bb3), wxColour(0x6382a6), wxColour(0xbfa39b), wxColour(0xbfa39b)};
 
-wxColour colour_average(0x404040);
 wxString month_names[13] = {_("Jan"),_("Feb"),_("Mar"),_("Apr"),_("May"),_("Jun"),_("Jul"),_("Aug"),_("Sep"),_("Oct"),_("Nov"),_("Dec"),_("")};
 
 int hist_scale[N_HIST_SCALE] = {1, 2, 3, 4, 6, 9, 13, 18, 24, 30, 38, 50};
@@ -826,9 +790,9 @@ void GraphPanel::DrawEnergyHistogram(wxDC &dc)
     dc.SetTextForeground(colour_text1);
     dc.SetTextBackground(colour_backg);
 
-	dc.SetFont(Font_Year);
-	dc.SetTextBackground(colour_backg);
-	dc.SetTextForeground(colour_text1);
+    dc.SetFont(Font_Year);
+    dc.SetTextBackground(colour_backg);
+    dc.SetTextForeground(colour_text1);
     dc.DrawText(histogram_titles[histogram_mode], x_scroll, 32);
 
     y_max = (int)(histogram_max * 1000 * range_adjust[hist_range_ix]);
@@ -894,7 +858,6 @@ void GraphPanel::DrawEnergyHistogram(wxDC &dc)
                 double e;
                 int count;
 
-              //  energy = 0;
                 count = 1;
                 for(ix=-2; ix<=2; ix++)
                 {
@@ -1034,10 +997,7 @@ void GraphPanel::DrawEnergyHistogram(wxDC &dc)
 
                 if((histogram_mode == HIST_DAYS) || (histogram_mode == HIST_DAYS_AVG))
                 {
-                    if((yeartab_flags[yearix][doy] & 0x30) && (histogram_mode != HIST_DAYS_AVG))
-                        dc.SetBrush(colour_average);   // this value is an average
-                    else
-                        dc.SetBrush(colour);
+                    dc.SetBrush(colour);
                     y = (int)(energy * yscale);
                     if(today)
                     {
@@ -1087,8 +1047,6 @@ BEGIN_EVENT_TABLE(DlgSelectDate, wxDialog)
     EVT_CALENDAR_MONTH(-1, DlgSelectDate::OnMonth)
     EVT_CALENDAR_YEAR(-1, DlgSelectDate::OnMonth)
     EVT_CALENDAR(-1, DlgSelectDate::OnDate)
-//	EVT_BUTTON(dlgOK, DlgSelectDate::OnButton)
-//	EVT_BUTTON(dlgCancel, DlgSelectDate::OnButton)
 END_EVENT_TABLE()
 
 
@@ -1127,7 +1085,6 @@ wxString SelectDisplayDate()
     }
     else
     {
-        //else: dialog was cancelled or some another button pressed
         string = wxEmptyString;
     }
 

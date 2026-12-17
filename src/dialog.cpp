@@ -19,15 +19,8 @@
  ***************************************************************************/
 
 
-#include <wx/cmndata.h>
-#include <wx/colordlg.h>
-#include <wx/choice.h>
 #include <wx/filename.h>
 #include "auroramon.h"
-
-
-extern void MakeInverterNames(int control);
-extern wxArrayString InverterNames;
 
 
 /************************************************************
@@ -35,11 +28,10 @@ extern wxArrayString InverterNames;
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgSetup, wxDialog)
-	EVT_BUTTON(dlgOK, DlgSetup::OnButton)
-	EVT_BUTTON(dlgCancel, DlgSetup::OnButton)
+    EVT_BUTTON(dlgOK, DlgSetup::OnButton)
+    EVT_BUTTON(dlgCancel, DlgSetup::OnButton)
 END_EVENT_TABLE()
 
-#define N_DATE_FORMATS  4
 wxString date_formats[N_DATE_FORMATS] = {_T("2012-12-31"), _T("Local"), _T("31 Dec 2012"), _T("31.12.2012")};
 
 DlgSetup::DlgSetup(wxWindow *parent)
@@ -135,9 +127,7 @@ void DlgSetup::OnButton(wxCommandEvent &event)
         mainframe->SetupStatusPanel(1);
         status_panel->Refresh();
 
-//        CalcSun(graph_date_ymd);  // done in OpenLogFiles()
-//        graph_panel->Refresh();  // done in OpenLogFiles()
-        OpenLogFiles(-1, 0);  // because the inverter address may have changed
+        OpenLogFiles(-1, 0);  // because the inverter address may have changed, this also recalculates the sun
         ConfigSave(1);
         mainframe->MakeInverterMenu(1);  // remake the inverter menu
 
@@ -154,35 +144,38 @@ void DlgSetup::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgLocation, wxDialog)
-	EVT_BUTTON(dlgOK, DlgLocation::OnButton)
-	EVT_BUTTON(dlgCancel, DlgLocation::OnButton)
+    EVT_BUTTON(dlgOK, DlgLocation::OnButton)
+    EVT_BUTTON(dlgCancel, DlgLocation::OnButton)
 END_EVENT_TABLE()
 
 
+// degrees:minutes:seconds, eg. -2:14:30
 wxString degrees_to_string(double degrees)
 {//=======================================
-    int mins;
     int secs;
-    int deg;
+    const wxChar *sign = _T("");
 
-    deg = (int)degrees;
-    if(degrees < 0) degrees = -degrees;
-    mins = (int)(degrees*60) % 60;
-    secs = (int)(degrees*3600) % 60;
-    return(wxString::Format(_T("%2d:%.2d:%.2d"), deg, mins, secs));
+    if(degrees < 0)
+    {
+        // the sign is shown even when there are no whole degrees, eg. -0:07:30
+        sign = _T("-");
+        degrees = -degrees;
+    }
+    secs = (int)(degrees*3600 + 0.5);
+    return(wxString::Format(_T("%s%d:%.2d:%.2d"), sign, secs/3600, (secs/60) % 60, secs % 60));
 }
 
+// accepts degrees:minutes:seconds, or decimal degrees
 double string_to_degrees(wxString string)
 {//======================================
     int deg = 0;
     int mins = 0;
     float secs = 0;
     double degrees = 0;
-    int sign;
     char buf[200];
 
-    strncpy(buf, string.mb_str(wxConvLocal), sizeof(buf));
-    buf[sizeof(buf)-1] = 0;
+    string.Trim().Trim(false);
+    strncpy0(buf, string.mb_str(wxConvLocal), sizeof(buf));
 
     if(strchr(buf,':') == NULL)
     {
@@ -191,13 +184,9 @@ double string_to_degrees(wxString string)
     else
     {
         sscanf(buf, "%d:%d:%f", &deg, &mins, &secs);
-        sign = 1;
-        if(deg < 0)
-        {
-            sign = -1;
-            deg = -deg;
-        }
-        degrees = sign * (deg + (double)mins / 60 + secs/3600);
+        degrees = abs(deg) + (double)mins / 60 + secs/3600;
+        if(buf[0] == '-')   // also for -0:mm:ss
+            degrees = -degrees;
     }
     return(degrees);
 }
@@ -273,35 +262,12 @@ void DlgLocation::ShowDlg()
 
 void DlgLocation::OnButton(wxCommandEvent &event)
 {//==============================================
-    int id;
     int ix;
-    wxString dir;
-    wxString s;
 
-    id = event.GetId();
-    if(id == dlgOK)
+    if(event.GetId() == dlgOK)
     {
-        s = t_longitude->GetValue();
-        if(s.Find(':') == wxNOT_FOUND)
-        {
-            Longitude = 0;
-            s.ToDouble(&Longitude);
-        }
-        else
-        {
-            Longitude = string_to_degrees(s);
-        }
-
-        s = t_latitude->GetValue();
-        if(s.Find(':') == wxNOT_FOUND)
-        {
-            Latitude = 0;
-            s.ToDouble(&Latitude);
-        }
-        else
-        {
-            Latitude = string_to_degrees(s);
-        }
+        Longitude = string_to_degrees(t_longitude->GetValue());
+        Latitude = string_to_degrees(t_latitude->GetValue());
 
         t_timezone->GetValue().ToDouble(&Timezone);
         if(t_tz_auto->GetValue() == true)
@@ -331,8 +297,8 @@ void DlgLocation::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgInverter, wxDialog)
-	EVT_BUTTON(dlgOK, DlgInverter::OnButton)
-	EVT_BUTTON(dlgCancel, DlgInverter::OnButton)
+    EVT_BUTTON(dlgOK, DlgInverter::OnButton)
+    EVT_BUTTON(dlgCancel, DlgInverter::OnButton)
 END_EVENT_TABLE()
 
 
@@ -410,8 +376,8 @@ void DlgInverter::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgHistogram, wxDialog)
-	EVT_BUTTON(dlgOK, DlgHistogram::OnButton)
-	EVT_BUTTON(dlgCancel, DlgHistogram::OnButton)
+    EVT_BUTTON(dlgOK, DlgHistogram::OnButton)
+    EVT_BUTTON(dlgCancel, DlgHistogram::OnButton)
 END_EVENT_TABLE()
 
 
@@ -426,7 +392,7 @@ DlgHistogram::DlgHistogram(wxWindow *parent)
     wxFlexGridSizer *grid = new wxFlexGridSizer(2, DLG_GAP, 2*DLG_GAP);
     wxBoxSizer *daily = new wxBoxSizer(wxHORIZONTAL);
 
-    t_dailymax = new wxTextCtrl(this, -1, data_dir, wxDefaultPosition, wxSize(80, -1));
+    t_dailymax = new wxTextCtrl(this, -1, wxEmptyString, wxDefaultPosition, wxSize(80, -1));
     t_back_colour = new wxChoice(this, idBackColour, wxDefaultPosition, wxDefaultSize, N_BACK_COLOURS, BackColours);
 
     daily->Add(t_dailymax);
@@ -481,8 +447,8 @@ void DlgHistogram::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgRetrieveEnergy, wxDialog)
-	EVT_BUTTON(dlgOK, DlgRetrieveEnergy::OnButton)
-	EVT_BUTTON(dlgCancel, DlgRetrieveEnergy::OnButton)
+    EVT_BUTTON(dlgOK, DlgRetrieveEnergy::OnButton)
+    EVT_BUTTON(dlgCancel, DlgRetrieveEnergy::OnButton)
 END_EVENT_TABLE()
 
 wxProgressDialog *progress_retrieval = NULL;
@@ -492,8 +458,6 @@ DlgRetrieveEnergy::DlgRetrieveEnergy(wxWindow *parent)
     : wxDialog(parent, -1, wxEmptyString)
 {//=================================
     wxBoxSizer *top = new wxBoxSizer(wxVERTICAL);
-
-    MakeInverterNames(1);
 
     t_title = new wxStaticText(this, -1, _T("Retrieve 10 second energy data"));
     t_path = new wxTextCtrl(this, -1, wxEmptyString, wxDefaultPosition, wxSize(460, -1));
@@ -537,11 +501,7 @@ void DlgRetrieveEnergy::ShowDlg(int inv, int type)
         t_option1->SetLabel(_T("Verbose"));
         t_option1->SetValue(option_verbose);
         t_title->SetLabel(_T("Retrieve daily energy data"));
-#ifdef __WXMSW__
-        fname = wxString::Format(_T("\\daily%d_"), addr);
-#else
-        fname = wxString::Format(_T("/daily%d_"), addr);
-#endif
+        fname = wxString::Format(_T("%cdaily%d_"), wxFILE_SEP_PATH, addr);
     }
     else
     if(type == cmdInverter10SecEnergy)
@@ -549,11 +509,7 @@ void DlgRetrieveEnergy::ShowDlg(int inv, int type)
         t_option1->SetLabel(_T("5 minute data for PVOutput.org"));
         t_option1->SetValue(option_pvoutput);
         t_title->SetLabel(_T("Retrieve 10 second energy data"));
-#ifdef __WXMSW__
-        fname = wxString::Format(_T("\\r%d_"), addr);
-#else
-        fname = wxString::Format(_T("/r%d_"), addr);
-#endif
+        fname = wxString::Format(_T("%cr%d_"), wxFILE_SEP_PATH, addr);
     }
 
     if(path_retrieve == wxEmptyString)
@@ -619,9 +575,9 @@ void DlgRetrieveEnergy::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgPvoutput, wxDialog)
-	EVT_BUTTON(dlgOK, DlgPvoutput::OnButton)
-	EVT_BUTTON(dlgCancel, DlgPvoutput::OnButton)
-	EVT_BUTTON(dlgTest, DlgPvoutput::OnButton)
+    EVT_BUTTON(dlgOK, DlgPvoutput::OnButton)
+    EVT_BUTTON(dlgCancel, DlgPvoutput::OnButton)
+    EVT_BUTTON(dlgTest, DlgPvoutput::OnButton)
 END_EVENT_TABLE()
 
 
@@ -734,9 +690,9 @@ void DlgPvoutput::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgMqtt, wxDialog)
-	EVT_BUTTON(dlgOK, DlgMqtt::OnButton)
-	EVT_BUTTON(dlgCancel, DlgMqtt::OnButton)
-	EVT_BUTTON(dlgTest, DlgMqtt::OnButton)
+    EVT_BUTTON(dlgOK, DlgMqtt::OnButton)
+    EVT_BUTTON(dlgCancel, DlgMqtt::OnButton)
+    EVT_BUTTON(dlgTest, DlgMqtt::OnButton)
 END_EVENT_TABLE()
 
 
@@ -889,8 +845,8 @@ void DlgMqtt::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgSetTime, wxDialog)
-	EVT_BUTTON(dlgOK, DlgSetTime::OnButton)
-	EVT_BUTTON(dlgCancel, DlgSetTime::OnButton)
+    EVT_BUTTON(dlgOK, DlgSetTime::OnButton)
+    EVT_BUTTON(dlgCancel, DlgSetTime::OnButton)
     EVT_TIMER(idSetTimeTimer, DlgSetTime::OnTimer)
 END_EVENT_TABLE()
 
@@ -943,6 +899,12 @@ DlgSetTime::DlgSetTime(wxWindow *parent)
 
 void DlgSetTime::OnTimer(wxTimerEvent& WXUNUSED(event))
 {//====================================================
+    ShowTimes();
+}
+
+
+void DlgSetTime::ShowTimes()
+{//=========================
     wxDateTime datetime;
     time_t computer_time;
     time_t inverter_time;
@@ -981,11 +943,9 @@ void DlgSetTime::OnTimer(wxTimerEvent& WXUNUSED(event))
 
 void DlgSetTime::ShowDlg(int inv)
 {//==============================
-    wxTimerEvent null_event;
-
     inverter = inv;
     inverters[inv].shown_need_time_offset = 2;
-    OnTimer(null_event);
+    ShowTimes();
     settime_timer.Start(250, wxTIMER_CONTINUOUS);
     QueueCommand(inv, cmdGetInvTime);
     {

@@ -27,7 +27,6 @@
 #ifdef __WXMSW__
 #include <winsock2.h>   // wxWidgets includes this, and it must come before windows.h
 #include <windows.h>
-//#include <wx/msw/registry.h>
 #else
 #include <termios.h>
 #endif
@@ -44,8 +43,6 @@
 #define opGetCE    78
 
 #define TimeBase      946684800
-
-int energy_today_adjust = 0;   // use if the inverter starts with a spurious non-zero energy-today value
 
 int SerialBlocking = 2;             // x10mS serial port timeout for read (Linux)
 int max_send_attempts = 3;
@@ -114,8 +111,6 @@ void LogCommMsg(wxString string)
     struct tm *btime;
     time_t current_time;
 
-//return;
-
     if((inverters[comms_inverter].alive == 0) && (inverters[comms_inverter].fails > 3))
         return;
 
@@ -135,19 +130,8 @@ void LogCommMsg(wxString string)
 class InverterThread: public wxThread
 {//============================
     public:
-        InverterThread(void);
         virtual void *Entry();
-
-    private:
-        int addr;
-        int type;
 };
-
-InverterThread::InverterThread(void)
-        : wxThread()
-{//=================================
-    type = 0;
-}
 
 
 InverterThread *inverter_thread;
@@ -184,30 +168,6 @@ int QueueCommand(int inv, int type)
 #ifdef __WXMSW__
 static HANDLE fd_serial = INVALID_HANDLE_VALUE;
 
-#ifdef deleted
-void FindSerialPorts()
-{//===================
-    int ix;
-    size_t nSubKeys;
-    wxString strTemp;
-    wxRegKey *pRegKey = new wxRegKey("HKEY_LOCAL_MACHINE\\HARDWARE\\DEVICEMAP\\SERIALCOMM");
-
-    if(!pRegKey->Exists())
-    {
-    }
-
-    //Retrive the number of SubKeys and enumerate them
-    pRegKey->GetKeyInfo(&nSubKeys,NULL,NULL,NULL);
-
-    pRegKey->GetFirstKey(strTemp,1);
-    for(int ix=0;ix<nSubKeys;ix++)
-    {
-         wxMessageBox(strTemp,"SubKey Name",0,this);
-         pRegKey->GetNextKey(strTemp,1);
-    }
-}
-#endif
-
 
 void SerialClose()
 {//===============
@@ -224,7 +184,7 @@ void SerialClose()
 int SerialOpen()
 {//=============
     // Windows
-	int err =0;
+    int err =0;
     wxString dev_name = serial_port;
     DCB dcbSerialParams = {0};
     COMMTIMEOUTS timeouts = {0};
@@ -245,15 +205,15 @@ int SerialOpen()
         if(GetLastError() == ERROR_FILE_NOT_FOUND)
         {
             // serial port does not exist
-			err = -1;
+            err = -1;
         }
-		else
-		{
-			// some other error
-			err = -2;
-		}
-		fd_serial = INVALID_HANDLE_VALUE;
-		return(err);
+        else
+        {
+            // some other error
+            err = -2;
+        }
+        fd_serial = INVALID_HANDLE_VALUE;
+        return(err);
     }
 
     dcbSerialParams.DCBlength = sizeof(dcbSerialParams);
@@ -261,7 +221,7 @@ int SerialOpen()
     if(!GetCommState(fd_serial, &dcbSerialParams))
     {
         // error getting state
-		err = -3;
+        err = -3;
     }
     else
     {
@@ -296,7 +256,7 @@ int SerialOpen()
         SerialClose();
     }
 
-	return(err);
+    return(err);
 }
 
 
@@ -316,15 +276,9 @@ int SerialConfig()
     terminal.c_cflag &= ~CSTOPB;		// one stop bit
     terminal.c_cflag &= ~CSIZE;			// character size mask
     terminal.c_cflag &= ~HUPCL;			// no hangup
-//    if (bRTSCTS)
-//        terminal.c_cflag |= CRTSCTS;             /* enable hardware flow control */
-//    else
-        terminal.c_cflag &= ~CRTSCTS;             /* disable hardware flow control */
+    terminal.c_cflag &= ~CRTSCTS;             /* disable hardware flow control */
     terminal.c_cflag |= CS8 | CLOCAL | CREAD;	// 8 bit - ignore modem control lines - enable receiver
-//    if (bXonXoff)
-//        terminal.c_iflag |= (IXON | IXOFF);		/* enable XON/XOFF flow control on output & input */
-//    else
-        terminal.c_iflag &= ~(IXON | IXOFF);		/* disable XON/XOFF flow control on output & input*/
+    terminal.c_iflag &= ~(IXON | IXOFF);		/* disable XON/XOFF flow control on output & input*/
     terminal.c_iflag |= IGNBRK | IGNPAR;		/* ignore BREAK condition on input & framing errors & parity errors */
     terminal.c_oflag = 0;	    			/* set serial device input mode (non-canonical, no echo,...) */
     terminal.c_oflag &= ~OPOST;			/* disable output processing */
@@ -367,27 +321,27 @@ int SerialOpen()
     int result;
     int flags;
     char dev_name[256];
-	struct stat statbuf;
+    struct stat statbuf;
 
     strncpy0(dev_name, serial_port.mb_str(wxConvLocal), sizeof(dev_name));
     if(dev_name[0] == 0)
         return(-1);   // no serial port set
 
-	if(stat(dev_name,&statbuf) != 0)
-	{
-	    if(strcmp(dev_name, "/dev/ttyUSB0") == 0)
-	    {
-	        // Try a different ttyUSB port
+    if(stat(dev_name,&statbuf) != 0)
+    {
+        if(strcmp(dev_name, "/dev/ttyUSB0") == 0)
+        {
+            // Try a different ttyUSB port
             strcpy(dev_name, "/dev/ttyUSB1");
 
             if(stat(dev_name,&statbuf) != 0)
                 return(-1);
-	    }
-	    else
-	    {
+        }
+        else
+        {
             return(-1);
-	    }
-	}
+        }
+    }
 
     // open the serial port
     // non-blocking, because open() can wait forever for a carrier signal until CLOCAL has been set
@@ -550,8 +504,6 @@ int Communicate(int check_state)
     int attempts;
     char SerialBufSave[N_SERIALBUF];
 
-//wxStartTimer();
-
     memcpy(SerialBufSave, SerialBuf, N_SERIALBUF);
 
     max_attempts = max_send_attempts;
@@ -669,13 +621,6 @@ LogCommMsg(wxString::Format(_T("Transmission state error %d  buf[0]=%d cmd=%d\n"
     {
         comms_error |= 1;
     }
-    else
-    {
-//LogCommMsg(wxString::Format(_T("OK   opcode %2d %2d  result %.2x %.2x %.2x %.2x %.2x %.2x"), SerialBufSave[1], SerialBufSave[2],
-//                             SerialBuf[0], SerialBuf[1], SerialBuf[2]&0xff, SerialBuf[3]&0xff, SerialBuf[4]&0xff, SerialBuf[5]&0xff));
-    }
-
-//LogCommMsg(wxString::Format(_T("  time %d"), wxGetElapsedTime()));
     return(result);
 }
 
@@ -1097,44 +1042,6 @@ LogCommMsg(wxString::Format(_T("difference is now %d"), diff));
 
 
 
-int GetAllDsp(int addr)
-{//====================
-    int ix;
-    int dsp;
-    FILE *f;
-    const char *name;
-    wxString fname = data_system_dir + _T("/read_all_dsp.txt");
-
-    if((f = fopen(fname.mb_str(wxConvLocal),"w")) == NULL)
-        return(-1);
-
-    for(dsp=0; dsp<N_DSP; dsp++)
-    {
-        name = NULL;
-        for(ix=1; ix<n_graphtypes; ix++)
-        {
-            if((dsp > 0) && (graph_types[ix].dsp_code == dsp))
-            {
-                name = graph_types[ix].name;
-                break;
-            }
-        }
-
-        for(ix=1; (name == NULL) && (extra_reading_types[ix].name != NULL); ix++)
-        {
-            if(extra_reading_types[ix].dsp_code == dsp)
-                name = extra_reading_types[ix].name;
-        }
-        if(name == NULL)
-            name = "";
-
-        fprintf(f, "%2d  value %11f  %s\n", dsp, GetDSPdata(addr, dsp), name);
-    }
-    fclose(f);
-    return(0);
-}
-
-
 int GetPowerIn(int addr)
 {//=====================
     float p;
@@ -1172,7 +1079,7 @@ int GetPowerIn(int addr)
 int GetEnergy(int addr)
 {//====================
     int value;
-    value = GetCEdata(addr, 0) - energy_today_adjust;
+    value = GetCEdata(addr, 0);
     if(comms_error != 0)
         return(-1);
     ir->energy[0] = (double)value / 1000.0;
@@ -1251,7 +1158,6 @@ void Energy10Sec_Finish()
                     date = MakeDateString(wxString::Format(_T("%.4d%.2d%.2d"), btime->tm_year+1900, btime->tm_mon+1, btime->tm_mday));
                     strcpy(buf, date.mb_str(wxConvLocal));
                     fprintf(f_out, "\n%s\n", buf);
- //                   fprintf(f_out, "\n%.2d/%.2d/%.2d\n", btime->tm_mday, btime->tm_mon+1, btime->tm_year % 100);
                     prev_yday = btime->tm_yday;
                 }
             }
@@ -1661,7 +1567,7 @@ int GetInverterData(int inv, int type)
         if(GetPowerIn(addr) < 0)
             break;
         GetState(addr);
-        ir->energy[0] = (double)(GetCEdata(addr, 0) - energy_today_adjust) / 1000.0;  // today energy
+        ir->energy[0] = (double)GetCEdata(addr, 0) / 1000.0;  // today energy
         ir->flags = IR_HAS_POWERIN | IR_HAS_STATE | IR_HAS_ENERGY_TODAY;
         break;
 
@@ -1685,7 +1591,7 @@ int GetInverterData(int inv, int type)
                     if(dsp_param == 64)
                     {
                         // energy total for today
-                        ir->energy[0] = (double)(GetCEdata(addr, 0) - energy_today_adjust)/ 1000.0;  // today energy
+                        ir->energy[0] = (double)GetCEdata(addr, 0) / 1000.0;  // today energy
                         ir->dsp[64] = ir->energy[0];
                         ir->flags |= IR_HAS_ENERGY_TODAY;
                     }
@@ -1730,7 +1636,7 @@ int GetInverterData(int inv, int type)
         }
         if((n_readings < 4) && !(ir->flags & IR_HAS_ENERGY_TODAY))
         {
-            ir->energy[0] = (double)(GetCEdata(addr, 0) - energy_today_adjust)/ 1000.0;  // today energy
+            ir->energy[0] = (double)GetCEdata(addr, 0) / 1000.0;  // today energy
             ir->flags |= IR_HAS_ENERGY_TODAY;
         }
         break;
@@ -2110,8 +2016,6 @@ void SendCommand(int inv, int type)
 
     command_type = type;
     command_inverter = inv;
-//return;  // TESTING
-//wxLogStatus(wxString::Format(_T("SendCommand %d  %d  live=%d"), inv, type, inverters[0].alive));
     if((serial_port_error != 0) && !serial_port.empty())
     {
         if(serial_port_error == -1)
@@ -2213,10 +2117,6 @@ void *InverterThread::Entry()
             inverters[comms_inverter].need_time_offset = result;
             break;
 
-        case cmdSetInvTime:
-            result = SetInverterTime(addr, 0);
-            break;
-
         case cmdSetInvTime2:
             result = SetInverterTime(addr, settime_offset);
             break;
@@ -2232,31 +2132,31 @@ void *InverterThread::Entry()
         SerialClose();
     }
 
+    int id;
     if(result == 0)
     {
         inverters[comms_inverter].fails = 0;
-        my_event.SetId(idInverterData);
+        id = idInverterData;
     }
     else
     if(result == -10)
     {
-        my_event.SetId(idInverterModelError);
+        id = idInverterModelError;
     }
     else
     {
-        my_event.SetId(idInverterFail);
+        id = idInverterFail;
         inverters[comms_inverter].fails++;
     }
 
-    wxPostEvent(mainframe->GetEventHandler(), my_event);
+    // a new event for each poll, wxQueueEvent() is the thread-safe way to send it
+    wxQueueEvent(mainframe->GetEventHandler(), new wxCommandEvent(wxEVT_INVERTER, id));
     return(NULL);
 }
 
 void InitComms()
 {//=============
-
     memset(inverter_response, 0, sizeof(inverter_response));
     inverter_response[0].state[0] = 0xff;
     inverter_response[1].state[0] = 0xff;
-
 }

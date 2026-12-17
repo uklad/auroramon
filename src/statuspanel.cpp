@@ -18,9 +18,6 @@
  *               <http://www.gnu.org/licenses/>.                           *
  ***************************************************************************/
 
-#include <wx/aboutdlg.h>
-#include <wx/colordlg.h>
-#include <wx/filename.h>
 #include <wx/sizer.h>
 #include <wx/gbsizer.h>
 #include <wx/wrapsizer.h>
@@ -426,4 +423,4 @@ void Mainframe::MakeStatusPanel(void)
     sizer_status->Add(sizer_today);
 
     status_panel->SetSizer(sizer_status);
-}  // end of MakeStatusPanal
+}  // end of MakeStatusPanel

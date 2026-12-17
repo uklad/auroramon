@@ -1,6 +1,7 @@
 # Build output
 src/*.o
 src/*.d
+src/help_html.h
 src/auroramon
 src/auroramon.exe
 
