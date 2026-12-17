@@ -96,7 +96,7 @@ enum
     idInverterModelError,
     idMenuAbout,
 
-	idStartupTimer,
+    idStartupTimer,
     idPulseTimer,
     idLogStatusTimer,
     idSetTimeTimer,
@@ -416,7 +416,7 @@ class GraphPanel: public wxScrolledWindow
         void ShowPage(int page);
         void NewDay(void);
         void SetMode(int mode);
-		void SetColours(int black);
+        void SetColours(int black);
 
         int page;
         int start_ix;
@@ -428,9 +428,9 @@ class GraphPanel: public wxScrolledWindow
         void DrawEnergyHistogram(wxDC &dc);
         void OnMouse(wxMouseEvent& event);
         void OnKey(wxKeyEvent& event);
-		wxString DateAtCursor(int x);
-		void SetExtent();
-		int HistogramExtent();
+        wxString DateAtCursor(int x);
+        void SetExtent();
+        int HistogramExtent();
 
         int chart_mode;  // 0=power graphs, 1=energy histogram
         int newday;

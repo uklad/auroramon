@@ -295,7 +295,7 @@ static unsigned long time_last_alarm = 0;
 
 
 BEGIN_EVENT_TABLE(DlgAlarms, wxDialog)
-	EVT_BUTTON(-1, DlgAlarms::OnButton)
+    EVT_BUTTON(-1, DlgAlarms::OnButton)
 END_EVENT_TABLE()
 
 DlgAlarms *dlg_alarms = NULL;

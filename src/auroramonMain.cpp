@@ -42,8 +42,8 @@ wxCommandEvent my_event(wxEVT_MY_EVENT);
 BEGIN_EVENT_TABLE(Mainframe, wxFrame)
     EVT_CLOSE(Mainframe::OnClose)
     EVT_MENU(-1, Mainframe::OnCommand)
-	EVT_KEY_DOWN(Mainframe::OnKey)
-	EVT_TIMER(idStartupTimer, Mainframe::OnStartupTimer)
+    EVT_KEY_DOWN(Mainframe::OnKey)
+    EVT_TIMER(idStartupTimer, Mainframe::OnStartupTimer)
     EVT_TIMER(idPulseTimer, Mainframe::OnPulseTimer)
     EVT_TIMER(idLogStatusTimer, Mainframe::OnLogStatusTimer)
     EVT_TIMER(idRetryCommandTimer, Mainframe::OnRetryCommandTimer)
@@ -54,11 +54,11 @@ END_EVENT_TABLE()
 
 
 BEGIN_EVENT_TABLE(GraphPanel,wxScrolledWindow)
-	EVT_LEFT_DOWN(GraphPanel::OnMouse)
+    EVT_LEFT_DOWN(GraphPanel::OnMouse)
     EVT_RIGHT_DOWN(GraphPanel::OnMouse)
     EVT_LEFT_DCLICK(GraphPanel::OnMouse)
 
-	EVT_KEY_DOWN(GraphPanel::OnKey)
+    EVT_KEY_DOWN(GraphPanel::OnKey)
 END_EVENT_TABLE()
 
 
@@ -216,15 +216,15 @@ static void CheckInverterClock(int inv)
 
 int GetFileLength(const char *filename)
 {//====================================
-	struct stat statbuf;
+    struct stat statbuf;
 
-	if(stat(filename,&statbuf) != 0)
-		return(0);
+    if(stat(filename,&statbuf) != 0)
+        return(0);
 
-	if((statbuf.st_mode & S_IFMT) == S_IFDIR)
-		return(-2);  // a directory
+    if((statbuf.st_mode & S_IFMT) == S_IFDIR)
+        return(-2);  // a directory
 
-	return(statbuf.st_size);
+    return(statbuf.st_size);
 }  // end of GetFileLength
 
 
@@ -1567,7 +1567,7 @@ Mainframe::Mainframe(wxFrame *frame, const wxString& title)
     }
     MakeMenus();
 
-	startuptimer.SetOwner(this->GetEventHandler(), idStartupTimer);
+    startuptimer.SetOwner(this->GetEventHandler(), idStartupTimer);
     pulsetimer.SetOwner(this->GetEventHandler(), idPulseTimer);
     logstatus_timer.SetOwner(this->GetEventHandler(), idLogStatusTimer);
     SetIcons(MakeIcons());
@@ -1581,7 +1581,7 @@ Mainframe::Mainframe(wxFrame *frame, const wxString& title)
     SetSizer(frame_sizer);
 
     MakeStatusPanel();
-	Maximize();
+    Maximize();
 
     dlg_setup = new DlgSetup(this);
     dlg_location = new DlgLocation(this);
@@ -1620,7 +1620,7 @@ Mainframe::Mainframe(wxFrame *frame, const wxString& title)
     InitComms();
     CheckEnergyLog();
 
-	startuptimer.Start(500, wxTIMER_ONE_SHOT);
+    startuptimer.Start(500, wxTIMER_ONE_SHOT);
 
     SendCommand(0,5);  // start the inverter commands
 }
@@ -1628,10 +1628,10 @@ Mainframe::Mainframe(wxFrame *frame, const wxString& title)
 
 void Mainframe::OnStartupTimer(wxTimerEvent& WXUNUSED(event))
 {//===========================================================
-	graph_panel->enable_draw = 1;
-	graph_panel->Refresh();
-	PvoUpdateStatus();
-	MqttStart();
+    graph_panel->enable_draw = 1;
+    graph_panel->Refresh();
+    PvoUpdateStatus();
+    MqttStart();
 //	my_event.SetId(idRefreshGraph);
 //  wxPostEvent(graph_panel->GetEventHandler(), my_event);
 }

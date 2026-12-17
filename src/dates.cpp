@@ -826,9 +826,9 @@ void GraphPanel::DrawEnergyHistogram(wxDC &dc)
     dc.SetTextForeground(colour_text1);
     dc.SetTextBackground(colour_backg);
 
-	dc.SetFont(Font_Year);
-	dc.SetTextBackground(colour_backg);
-	dc.SetTextForeground(colour_text1);
+    dc.SetFont(Font_Year);
+    dc.SetTextBackground(colour_backg);
+    dc.SetTextForeground(colour_text1);
     dc.DrawText(histogram_titles[histogram_mode], x_scroll, 32);
 
     y_max = (int)(histogram_max * 1000 * range_adjust[hist_range_ix]);

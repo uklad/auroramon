@@ -35,8 +35,8 @@ extern wxArrayString InverterNames;
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgSetup, wxDialog)
-	EVT_BUTTON(dlgOK, DlgSetup::OnButton)
-	EVT_BUTTON(dlgCancel, DlgSetup::OnButton)
+    EVT_BUTTON(dlgOK, DlgSetup::OnButton)
+    EVT_BUTTON(dlgCancel, DlgSetup::OnButton)
 END_EVENT_TABLE()
 
 #define N_DATE_FORMATS  4
@@ -154,8 +154,8 @@ void DlgSetup::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgLocation, wxDialog)
-	EVT_BUTTON(dlgOK, DlgLocation::OnButton)
-	EVT_BUTTON(dlgCancel, DlgLocation::OnButton)
+    EVT_BUTTON(dlgOK, DlgLocation::OnButton)
+    EVT_BUTTON(dlgCancel, DlgLocation::OnButton)
 END_EVENT_TABLE()
 
 
@@ -331,8 +331,8 @@ void DlgLocation::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgInverter, wxDialog)
-	EVT_BUTTON(dlgOK, DlgInverter::OnButton)
-	EVT_BUTTON(dlgCancel, DlgInverter::OnButton)
+    EVT_BUTTON(dlgOK, DlgInverter::OnButton)
+    EVT_BUTTON(dlgCancel, DlgInverter::OnButton)
 END_EVENT_TABLE()
 
 
@@ -410,8 +410,8 @@ void DlgInverter::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgHistogram, wxDialog)
-	EVT_BUTTON(dlgOK, DlgHistogram::OnButton)
-	EVT_BUTTON(dlgCancel, DlgHistogram::OnButton)
+    EVT_BUTTON(dlgOK, DlgHistogram::OnButton)
+    EVT_BUTTON(dlgCancel, DlgHistogram::OnButton)
 END_EVENT_TABLE()
 
 
@@ -481,8 +481,8 @@ void DlgHistogram::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgRetrieveEnergy, wxDialog)
-	EVT_BUTTON(dlgOK, DlgRetrieveEnergy::OnButton)
-	EVT_BUTTON(dlgCancel, DlgRetrieveEnergy::OnButton)
+    EVT_BUTTON(dlgOK, DlgRetrieveEnergy::OnButton)
+    EVT_BUTTON(dlgCancel, DlgRetrieveEnergy::OnButton)
 END_EVENT_TABLE()
 
 wxProgressDialog *progress_retrieval = NULL;
@@ -619,9 +619,9 @@ void DlgRetrieveEnergy::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgPvoutput, wxDialog)
-	EVT_BUTTON(dlgOK, DlgPvoutput::OnButton)
-	EVT_BUTTON(dlgCancel, DlgPvoutput::OnButton)
-	EVT_BUTTON(dlgTest, DlgPvoutput::OnButton)
+    EVT_BUTTON(dlgOK, DlgPvoutput::OnButton)
+    EVT_BUTTON(dlgCancel, DlgPvoutput::OnButton)
+    EVT_BUTTON(dlgTest, DlgPvoutput::OnButton)
 END_EVENT_TABLE()
 
 
@@ -734,9 +734,9 @@ void DlgPvoutput::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgMqtt, wxDialog)
-	EVT_BUTTON(dlgOK, DlgMqtt::OnButton)
-	EVT_BUTTON(dlgCancel, DlgMqtt::OnButton)
-	EVT_BUTTON(dlgTest, DlgMqtt::OnButton)
+    EVT_BUTTON(dlgOK, DlgMqtt::OnButton)
+    EVT_BUTTON(dlgCancel, DlgMqtt::OnButton)
+    EVT_BUTTON(dlgTest, DlgMqtt::OnButton)
 END_EVENT_TABLE()
 
 
@@ -889,8 +889,8 @@ void DlgMqtt::OnButton(wxCommandEvent &event)
 *************************************************************/
 
 BEGIN_EVENT_TABLE(DlgSetTime, wxDialog)
-	EVT_BUTTON(dlgOK, DlgSetTime::OnButton)
-	EVT_BUTTON(dlgCancel, DlgSetTime::OnButton)
+    EVT_BUTTON(dlgOK, DlgSetTime::OnButton)
+    EVT_BUTTON(dlgCancel, DlgSetTime::OnButton)
     EVT_TIMER(idSetTimeTimer, DlgSetTime::OnTimer)
 END_EVENT_TABLE()
 

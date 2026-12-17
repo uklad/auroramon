@@ -63,20 +63,20 @@ GraphPanel::GraphPanel(wxWindow *parent, const wxPoint& pos, const wxSize &size)
 
     newday = 1;
     page = 0;
-	histogram_page = 0;
-	top_ix = 0;
-	start_ix = N_10SEC;
+    histogram_page = 0;
+    top_ix = 0;
+    start_ix = N_10SEC;
     chart_mode = 0;
-	x_scale = 0;   // not yet set
-	hist_xscale_ix = 4;
-	hist_range_ix = 6;
-	energy_n_days = 0;
-	enable_draw = 0;
+    x_scale = 0;   // not yet set
+    hist_xscale_ix = 4;
+    hist_range_ix = 6;
+    energy_n_days = 0;
+    enable_draw = 0;
     SetColours(0);
 
-	for(ix=0; ix<N_INV; ix++)
+    for(ix=0; ix<N_INV; ix++)
         graph_data[ix] = NULL;
-	SetFocus();
+    SetFocus();
 
     EnableScrolling(false, false);
 }  //  end of GraphPanel::GraphPanel
@@ -444,8 +444,8 @@ int GraphPanel::OnKey2(wxKeyEvent& event)
     if(event.GetModifiers() == wxMOD_CONTROL)
         control = 1;
 
-	switch(key)
-	{
+    switch(key)
+    {
     case ',':
     case '<':
         if(chart_mode == 1)
@@ -661,7 +661,7 @@ int GraphPanel::OnKey2(wxKeyEvent& event)
 
     default:
         return(-1);
-	}
+    }
 
     if(chart_mode == 0)
     {
@@ -679,7 +679,7 @@ int GraphPanel::OnKey2(wxKeyEvent& event)
             SetExtent();
     }
     Refresh();
-	return(0);
+    return(0);
 }
 
 
@@ -1330,10 +1330,10 @@ void GraphPanel::OnDraw(wxDC &dc)
     //draw horizontal scale
     x_grads = 360;
     if(scale < 2)
-		x_grads = 90;
-	else
-	if(scale < 3)
-		x_grads = 180;
+        x_grads = 90;
+    else
+    if(scale < 3)
+        x_grads = 180;
     for(ix=0; ix <= N_10SEC; ix += x_grads)
     {
         x = (int)((ix - start_ix) /scale);

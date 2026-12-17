@@ -27,20 +27,20 @@
 
 
 BEGIN_EVENT_TABLE(DlgChart, wxDialog)
-	EVT_BUTTON(dlgOK, DlgChart::OnButton)
-	EVT_BUTTON(dlgAccept, DlgChart::OnButton)
-	EVT_BUTTON(dlgCancel, DlgChart::OnButton)
-	EVT_BUTTON(dlgInsert, DlgChart::OnButton)
-	EVT_BUTTON(dlgDelete, DlgChart::OnButton)
-	EVT_BUTTON(dlgDefault, DlgChart::OnButton)
+    EVT_BUTTON(dlgOK, DlgChart::OnButton)
+    EVT_BUTTON(dlgAccept, DlgChart::OnButton)
+    EVT_BUTTON(dlgCancel, DlgChart::OnButton)
+    EVT_BUTTON(dlgInsert, DlgChart::OnButton)
+    EVT_BUTTON(dlgDelete, DlgChart::OnButton)
+    EVT_BUTTON(dlgDefault, DlgChart::OnButton)
     EVT_SPINCTRL(idPageSpin, DlgChart::OnPageSpin)
-	EVT_BUTTON(idGraphA_1, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_2, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_3, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_4, DlgChart::OnColourButton)
-	EVT_BUTTON(idGraphA_5, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_1, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_2, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_3, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_4, DlgChart::OnColourButton)
+    EVT_BUTTON(idGraphA_5, DlgChart::OnColourButton)
 
-	EVT_CHOICE(-1, DlgChart::OnGraphChoice)
+    EVT_CHOICE(-1, DlgChart::OnGraphChoice)
     EVT_TEXT_ENTER(-1, DlgChart::OnTextEnter)
 END_EVENT_TABLE()
 
@@ -396,8 +396,8 @@ void SetExtraReadings(wxString string)
 
 
 BEGIN_EVENT_TABLE(DlgExtraR, wxDialog)
-	EVT_BUTTON(dlgOK, DlgExtraR::OnButton)
-	EVT_BUTTON(dlgCancel, DlgExtraR::OnButton)
+    EVT_BUTTON(dlgOK, DlgExtraR::OnButton)
+    EVT_BUTTON(dlgCancel, DlgExtraR::OnButton)
 END_EVENT_TABLE()
 
 

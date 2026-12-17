@@ -224,7 +224,7 @@ void SerialClose()
 int SerialOpen()
 {//=============
     // Windows
-	int err =0;
+    int err =0;
     wxString dev_name = serial_port;
     DCB dcbSerialParams = {0};
     COMMTIMEOUTS timeouts = {0};
@@ -245,15 +245,15 @@ int SerialOpen()
         if(GetLastError() == ERROR_FILE_NOT_FOUND)
         {
             // serial port does not exist
-			err = -1;
+            err = -1;
         }
-		else
-		{
-			// some other error
-			err = -2;
-		}
-		fd_serial = INVALID_HANDLE_VALUE;
-		return(err);
+        else
+        {
+            // some other error
+            err = -2;
+        }
+        fd_serial = INVALID_HANDLE_VALUE;
+        return(err);
     }
 
     dcbSerialParams.DCBlength = sizeof(dcbSerialParams);
@@ -261,7 +261,7 @@ int SerialOpen()
     if(!GetCommState(fd_serial, &dcbSerialParams))
     {
         // error getting state
-		err = -3;
+        err = -3;
     }
     else
     {
@@ -296,7 +296,7 @@ int SerialOpen()
         SerialClose();
     }
 
-	return(err);
+    return(err);
 }
 
 
@@ -367,27 +367,27 @@ int SerialOpen()
     int result;
     int flags;
     char dev_name[256];
-	struct stat statbuf;
+    struct stat statbuf;
 
     strncpy0(dev_name, serial_port.mb_str(wxConvLocal), sizeof(dev_name));
     if(dev_name[0] == 0)
         return(-1);   // no serial port set
 
-	if(stat(dev_name,&statbuf) != 0)
-	{
-	    if(strcmp(dev_name, "/dev/ttyUSB0") == 0)
-	    {
-	        // Try a different ttyUSB port
+    if(stat(dev_name,&statbuf) != 0)
+    {
+        if(strcmp(dev_name, "/dev/ttyUSB0") == 0)
+        {
+            // Try a different ttyUSB port
             strcpy(dev_name, "/dev/ttyUSB1");
 
             if(stat(dev_name,&statbuf) != 0)
                 return(-1);
-	    }
-	    else
-	    {
+        }
+        else
+        {
             return(-1);
-	    }
-	}
+        }
+    }
 
     // open the serial port
     // non-blocking, because open() can wait forever for a carrier signal until CLOCAL has been set

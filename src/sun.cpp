@@ -219,21 +219,21 @@ double CalcSun2(int date, int time_ix, int control)
 
 int CalcSun(wxString date_ymd)
 {//===========================
-	struct tm btime;
-	long year, month, day;
-	int date;
+    struct tm btime;
+    long year, month, day;
+    int date;
     double timeofday;
     wxDateTime DateTime;
 
     date_ymd.Left(4).ToLong(&year);
     date_ymd.Mid(4,2).ToLong(&month);
     date_ymd.Right(2).ToLong(&day);
-	memset(&btime, 0, sizeof(btime));
-	btime.tm_isdst = -1;
-	btime.tm_year = year-1900;
-	btime.tm_mon = month-1;
-	btime.tm_mday = day;
-	mktime(&btime);
+    memset(&btime, 0, sizeof(btime));
+    btime.tm_isdst = -1;
+    btime.tm_year = year-1900;
+    btime.tm_mon = month-1;
+    btime.tm_mday = day;
+    mktime(&btime);
 
     // the day number used by the NOAA solar spreadsheet, valid for 1901 to 2099
     date = 365*btime.tm_year + (btime.tm_year-1)/4 + btime.tm_yday + 2;

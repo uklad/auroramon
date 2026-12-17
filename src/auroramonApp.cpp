@@ -53,29 +53,29 @@ void ConfigInit()
     char buf[100];
     wxString string;
     wxFileConfig *pConfig = new wxFileConfig(_T("aurora"));
-	wxFileConfig::Set(pConfig);
+    wxFileConfig::Set(pConfig);
 #ifndef __WXMSW__
-	// This file contains the PVOutput API key.
-	// The umask covers a new file, a rewrite keeps the permissions of an existing one.
-	pConfig->SetUmask(0077);
-	{
-		wxString fname_config = wxFileConfig::GetLocalFile(_T("aurora")).GetFullPath();
-		if(wxFileExists(fname_config))
-			chmod(fname_config.mb_str(wxConvLocal), S_IRUSR | S_IWUSR);
-	}
+    // This file contains the PVOutput API key.
+    // The umask covers a new file, a rewrite keeps the permissions of an existing one.
+    pConfig->SetUmask(0077);
+    {
+        wxString fname_config = wxFileConfig::GetLocalFile(_T("aurora")).GetFullPath();
+        if(wxFileExists(fname_config))
+            chmod(fname_config.mb_str(wxConvLocal), S_IRUSR | S_IWUSR);
+    }
 #endif
 #ifdef __WXMSW__
-	pConfig->Read(_T("/data"), &data_dir, path_home+_T("\\aurora"));
-	pConfig->Read(_T("/serial_port"),&serial_port,_T("COM1"));
+    pConfig->Read(_T("/data"), &data_dir, path_home+_T("\\aurora"));
+    pConfig->Read(_T("/serial_port"),&serial_port,_T("COM1"));
 #else
-	pConfig->Read(_T("/data"), &data_dir, path_home+_T("/aurora"));
-	pConfig->Read(_T("/serial_port"),&serial_port,_T("/dev/ttyS0"));
+    pConfig->Read(_T("/data"), &data_dir, path_home+_T("/aurora"));
+    pConfig->Read(_T("/serial_port"),&serial_port,_T("/dev/ttyS0"));
 #endif
-	pConfig->Read(_T("/longitude"), &Longitude, 500);
-	pConfig->Read(_T("/latitude"), &Latitude, 45);
-	pConfig->Read(_T("/timezone"), &TimeZone2, 99);
-	pConfig->Read(_T("/histogram"), &histogram_flags, (long)0);
-	pConfig->Read(_T("/histogram_max"), &histogram_max, 25.0);
+    pConfig->Read(_T("/longitude"), &Longitude, 500);
+    pConfig->Read(_T("/latitude"), &Latitude, 45);
+    pConfig->Read(_T("/timezone"), &TimeZone2, 99);
+    pConfig->Read(_T("/histogram"), &histogram_flags, (long)0);
+    pConfig->Read(_T("/histogram_max"), &histogram_max, 25.0);
     pConfig->Read(_T("/logchange"), &date_logchange, wxEmptyString);
     pConfig->Read(_T("/energydate"), &string, wxEmptyString);
     strncpy0(ymd_energy, string.mb_str(wxConvLocal), sizeof(ymd_energy));
@@ -109,11 +109,11 @@ void ConfigInit()
     if(mqtt.interval < 1)
         mqtt.interval = 10;
 
-	for(inv=0; inv<N_INV; inv++)
-	{
+    for(inv=0; inv<N_INV; inv++)
+    {
         memset(&inverters[inv], 0, sizeof(inverters[inv]));
-	    pConfig->SetPath(wxString::Format(_T("/inverter%d"), inv));
-	    if(inv==0)
+        pConfig->SetPath(wxString::Format(_T("/inverter%d"), inv));
+        if(inv==0)
             inverter_address[inv] = pConfig->Read(_T("address"), (long)2);
         else
             inverter_address[inv] = pConfig->Read(_T("address"), (long)0);
@@ -126,13 +126,13 @@ void ConfigInit()
         strncpy0(buf, string.mb_str(wxConvLocal), sizeof(buf));
         e = inverters[inv].energy_total;
         sscanf(buf, "%lf %lf %lf %lf %lf %lf %d", &e[0], &e[1], &e[2], &e[3], &e[4], &e[5], &inverters[inv].peak);
-	}
+    }
 
     for(ix=0; ix<N_PANEL_GROUPS; ix++)
     {
-	    pConfig->SetPath(wxString::Format(_T("/panelgroup%d"), ix));
-	    pConfig->Read(_T("tilt"), &panel_groups[ix].tilt, 0);
-	    pConfig->Read(_T("facing"), &panel_groups[ix].facing, 0);
+        pConfig->SetPath(wxString::Format(_T("/panelgroup%d"), ix));
+        pConfig->Read(_T("tilt"), &panel_groups[ix].tilt, 0);
+        pConfig->Read(_T("facing"), &panel_groups[ix].facing, 0);
     }
 
 }  // end of ConfigInit
@@ -145,19 +145,19 @@ void ConfigSave(int control)
     double *e;
     wxString string;
     long value;
-	wxFileConfig *pConfig = (wxFileConfig *)(wxConfigBase::Get());
+    wxFileConfig *pConfig = (wxFileConfig *)(wxConfigBase::Get());
 
     pConfig->Write(_T("/data"), data_dir);
-	pConfig->Write(_T("/serial_port"), serial_port);
-	pConfig->Write(_T("/longitude"), Longitude);
-	pConfig->Write(_T("/latitude"), Latitude);
-	pConfig->Write(_T("/timezone"), TimeZone2);
-	pConfig->Write(_T("/histogram"), histogram_flags);
-	pConfig->Write(_T("/histogram_max"), histogram_max);
-	pConfig->Write(_T("/logchange"), date_logchange);
-	pConfig->Write(_T("/energydate"), wxString(ymd_energy, wxConvLocal));
-	pConfig->Write(_T("/alarmdate"), wxString(ymd_alarm, wxConvLocal));
-	pConfig->Write(_T("/retrievepath"), path_retrieve);
+    pConfig->Write(_T("/serial_port"), serial_port);
+    pConfig->Write(_T("/longitude"), Longitude);
+    pConfig->Write(_T("/latitude"), Latitude);
+    pConfig->Write(_T("/timezone"), TimeZone2);
+    pConfig->Write(_T("/histogram"), histogram_flags);
+    pConfig->Write(_T("/histogram_max"), histogram_max);
+    pConfig->Write(_T("/logchange"), date_logchange);
+    pConfig->Write(_T("/energydate"), wxString(ymd_energy, wxConvLocal));
+    pConfig->Write(_T("/alarmdate"), wxString(ymd_alarm, wxConvLocal));
+    pConfig->Write(_T("/retrievepath"), path_retrieve);
     pConfig->Write(_T("/date_format"), (long)option_date_format);
 
     string = wxEmptyString;
@@ -191,10 +191,10 @@ void ConfigSave(int control)
     pConfig->Write(_T("discovery"), mqtt.discovery);
     pConfig->Write(_T("interval"), mqtt.interval);
 
-	for(inv=0; inv<N_INV; inv++)
-	{
-	    e = inverters[inv].energy_total;
-	    pConfig->SetPath(wxString::Format(_T("/inverter%d"), inv));
+    for(inv=0; inv<N_INV; inv++)
+    {
+        e = inverters[inv].energy_total;
+        pConfig->SetPath(wxString::Format(_T("/inverter%d"), inv));
         pConfig->Write(_T("address"),inverter_address[inv]);
         pConfig->Write(_T("auto_retrieve"), inverters[inv].auto_retrieve);
         pConfig->Write(_T("auto_set_time"), inverters[inv].auto_set_time);
@@ -209,13 +209,13 @@ void ConfigSave(int control)
                 e[0],e[1],e[2],e[3],e[4],e[5], inverters[inv].peak));
 //        pConfig->Write(_T("logperiod"), logging_period_index[inv]);
 //        pConfig->Write(_T("logpath"), logging_path[inv]);
-	}
+    }
 
     for(ix=0; ix<N_PANEL_GROUPS; ix++)
     {
-	    pConfig->SetPath(wxString::Format(_T("/panelgroup%d"), ix));
-	    pConfig->Write(_T("tilt"), panel_groups[ix].tilt);
-	    pConfig->Write(_T("facing"), panel_groups[ix].facing);
+        pConfig->SetPath(wxString::Format(_T("/panelgroup%d"), ix));
+        pConfig->Write(_T("tilt"), panel_groups[ix].tilt);
+        pConfig->Write(_T("facing"), panel_groups[ix].facing);
     }
 
 
@@ -246,8 +246,8 @@ bool auroraApp::OnInit()
 
 int auroraApp::OnExit()
 {
-	ConfigSave(0);
-	return(0);
+    ConfigSave(0);
+    return(0);
 }
 
 
